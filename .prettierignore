@@ -1,0 +1,16 @@
+dist
+node_modules
+*.log
+.env
+.env.local
+.env.*.local
+coverage
+*.svg
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.woff
+*.woff2
+*.ttf
+*.eot
