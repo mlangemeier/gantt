@@ -19,6 +19,12 @@ export const TaskProgressCircles = ({ task, tasks }: TaskProgressCirclesProps) =
         let label = `Progression de ${task.name}`;
         if (circle.source === 'theorique') {
           label = `Prévision théorique de ${task.name}`;
+          const theoreticalLayerIndex = progressCircles
+            .slice(0, index + 1)
+            .filter(indicator => indicator.source === 'theorique').length;
+          if (theoreticalLayerIndex > 1) {
+            label = `Prévision théorique ${theoreticalLayerIndex} de ${task.name}`;
+          }
         } else if (circle.source === 'reel') {
           const realLayerIndex = progressCircles
             .slice(0, index + 1)

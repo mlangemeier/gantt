@@ -193,17 +193,11 @@ export const getTaskLayerProgress = (task: Task): number | null => {
   );
 };
 
-export const getCurrentTheoreticalForecast = (task: Task): TaskLayer | null => {
-  const realLayers = task.layers.filter(layer => layer.type === 'reel');
-  if (realLayers.length === 0) return null;
-
-  const theoreticalLayers = task.layers.filter(
-    layer => layer.type === 'theoretique' && layer.id !== `summary-${task.id}`
-  );
-  if (theoreticalLayers.length === 0) return null;
-
-  const theoreticalLayerIds = new Set(theoreticalLayers.map(layer => layer.id));
-  const convertedSnapshots = new Set(
+const getConvertedTheoreticalSnapshotIds = (
+  realLayers: TaskLayer[],
+  theoreticalLayers: TaskLayer[]
+): Set<string> =>
+  new Set(
     theoreticalLayers
       .filter(theoreticalLayer =>
         realLayers.some(realLayer => {
@@ -215,6 +209,18 @@ export const getCurrentTheoreticalForecast = (task: Task): TaskLayer | null => {
       )
       .map(layer => layer.id)
   );
+
+export const getCurrentTheoreticalForecast = (task: Task): TaskLayer | null => {
+  const realLayers = task.layers.filter(layer => layer.type === 'reel');
+  if (realLayers.length === 0) return null;
+
+  const theoreticalLayers = task.layers.filter(
+    layer => layer.type === 'theoretique' && layer.id !== `summary-${task.id}`
+  );
+  if (theoreticalLayers.length === 0) return null;
+
+  const theoreticalLayerIds = new Set(theoreticalLayers.map(layer => layer.id));
+  const convertedSnapshots = getConvertedTheoreticalSnapshotIds(realLayers, theoreticalLayers);
   const activeForecasts = theoreticalLayers.filter(
     layer =>
       !convertedSnapshots.has(layer.id) &&
@@ -249,29 +255,30 @@ export const getTaskProgressCircles = (task: Task, tasks: Task[]): TaskProgressC
     return [{ id: task.id, progress: getTaskProgress(task, tasks), source: 'task' }];
   }
 
-  const realLayers = task.layers
-    .filter(layer => layer.type === 'reel')
+  const realLayers = task.layers.filter(
+    layer => layer.type === 'reel' && layer.id !== `summary-${task.id}`
+  );
+  const theoreticalLayers = task.layers.filter(
+    layer => layer.type === 'theoretique' && layer.id !== `summary-${task.id}`
+  );
+  const convertedSnapshots = getConvertedTheoreticalSnapshotIds(realLayers, theoreticalLayers);
+  const layers = [...realLayers, ...theoreticalLayers.filter(layer => !convertedSnapshots.has(layer.id))]
     .slice()
-    .sort((left, right) => left.startDate.getTime() - right.startDate.getTime());
+    .sort(
+      (left, right) =>
+        (left.type === 'reel' ? 0 : 1) - (right.type === 'reel' ? 0 : 1) ||
+        left.startDate.getTime() - right.startDate.getTime()
+    );
 
-  if (realLayers.length === 0) {
+  if (layers.length === 0) {
     return [{ id: task.id, progress: getTaskProgress(task, tasks), source: 'task' }];
   }
 
-  const circles: TaskProgressCircleMetric[] = realLayers.map(layer => ({
+  return layers.map(layer => ({
     id: layer.id,
     progress: layer.progress ?? 0,
-    source: 'reel',
+    source: layer.type === 'reel' ? 'reel' : 'theorique',
   }));
-  const theoreticalForecast = getCurrentTheoreticalForecast(task);
-  if (theoreticalForecast) {
-    circles.push({
-      id: theoreticalForecast.id,
-      progress: theoreticalForecast.progress ?? 0,
-      source: 'theorique',
-    });
-  }
-  return circles;
 };
 
 export const getTaskProgress = (task: Task, tasks: Task[]): number => {

@@ -1,7 +1,7 @@
 import { addDays, isWeekend, startOfDay } from 'date-fns';
 import type { Project, Task } from '../types';
 import { getEffectiveDates } from './dependencyUtils';
-import { getProjectMarkerLayerIds } from './markerUtils';
+import { getProjectMarkerDates, getProjectMarkerLayerIds } from './markerUtils';
 
 export interface LatestFinishMarker {
   projectId: string;
@@ -50,46 +50,6 @@ const countWorkingDays = (start: Date, end: Date): number => {
   return count;
 };
 
-/**
- * Trouve toutes les dates de marqueurs Start (drapeau vert) dans TOUS les projets/tâches
- */
-const getAllStartMarkerDates = (tasks: Task[]): Date[] => {
-  const dates: Date[] = [];
-  tasks.forEach(task => {
-    task.layers.forEach(layer => {
-      const projectMarkerLayerIds = getProjectMarkerLayerIds(
-        { id: '', name: '', collapsed: false, startLayerIds: [layer.id], finishLayerIds: [] },
-        'start'
-      );
-      if (projectMarkerLayerIds.includes(layer.id)) {
-        const effectiveDates = getEffectiveDates(task.id, layer.id, tasks);
-        dates.push(startOfDay(effectiveDates.start));
-      }
-    });
-  });
-  return dates;
-};
-
-/**
- * Trouve toutes les dates de marqueurs Finish (drapeau damier) dans TOUS les projets/tâches
- */
-const getAllFinishMarkerDates = (tasks: Task[]): Date[] => {
-  const dates: Date[] = [];
-  tasks.forEach(task => {
-    task.layers.forEach(layer => {
-      const projectMarkerLayerIds = getProjectMarkerLayerIds(
-        { id: '', name: '', collapsed: false, startLayerIds: [], finishLayerIds: [layer.id] },
-        'finish'
-      );
-      if (projectMarkerLayerIds.includes(layer.id)) {
-        const effectiveDates = getEffectiveDates(task.id, layer.id, tasks);
-        dates.push(startOfDay(effectiveDates.end));
-      }
-    });
-  });
-  return dates;
-};
-
 export const getProjectSafetyMarginDays = (
   project: Project,
   tasks: Task[],
@@ -97,22 +57,15 @@ export const getProjectSafetyMarginDays = (
 ): number => {
   if (!enabled) return 0;
 
-  // ✅ NOUVEAU : Chercher TOUS les marqueurs Start et Finish dans TOUS les projets
-  const allStartDates = getAllStartMarkerDates(tasks);
-  const allFinishDates = getAllFinishMarkerDates(tasks);
+  const { startDate, finishDate } = getProjectMarkerDates(project, tasks);
+  if (!startDate || !finishDate) return 0;
 
-  if (allStartDates.length === 0 || allFinishDates.length === 0) return 0;
-
-  // Prendre le start le plus tôt et le finish le plus tard
-  const rangeStart = startOfDay(new Date(Math.min(...allStartDates.map(d => d.getTime()))));
-  const rangeEnd = startOfDay(new Date(Math.max(...allFinishDates.map(d => d.getTime()))));
+  const rangeStart = startOfDay(startDate);
+  const rangeEnd = startOfDay(finishDate);
 
   if (rangeStart > rangeEnd) return 0;
 
-  // Calculer les jours ouvrés entre les deux drapeaux
   const theoreticalDays = countWorkingDays(rangeStart, rangeEnd);
-
   if (theoreticalDays < 3) return 0;
-  const rate = theoreticalDays >= 20 ? 0.1 : 0.2;
-  return Math.floor(theoreticalDays * rate);
+  return Math.ceil(theoreticalDays * 0.1);
 };

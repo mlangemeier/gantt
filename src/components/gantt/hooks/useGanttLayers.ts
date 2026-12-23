@@ -50,6 +50,7 @@ export const useGanttLayers = ({ tasks, onTasksChange, hasDraggedRef }: UseGantt
 
   const handleSaveLayer = (layer: TaskLayer, notify = true): Task[] => {
     if (!editingLayer) return tasks;
+    let theoreticalLayerIdRemap: { from: string; to: string } | undefined;
     let updatedTasks = tasks.map(task => {
       if (task.id !== editingLayer.taskId) return task;
       const idx = task.layers.findIndex(l => l.id === layer.id);
@@ -68,6 +69,7 @@ export const useGanttLayers = ({ tasks, onTasksChange, hasDraggedRef }: UseGantt
             theoreticalSnapshotId = `${baseSnapshotId}-${suffix}`;
             suffix += 1;
           }
+          theoreticalLayerIdRemap = { from: originalLayer.id, to: theoreticalSnapshotId };
           newLayers.splice(
             idx,
             1,
@@ -92,6 +94,24 @@ export const useGanttLayers = ({ tasks, onTasksChange, hasDraggedRef }: UseGantt
       }
       return { ...task, layers: newLayers };
     });
+    const layerIdRemap = theoreticalLayerIdRemap;
+    if (layerIdRemap) {
+      updatedTasks = updatedTasks.map(task => {
+        let taskChanged = false;
+        const layers = task.layers.map(existing => {
+          if (existing.type !== 'theoretique' || !existing.dependencies?.length) return existing;
+          let layerChanged = false;
+          const dependencies = existing.dependencies.map(dependency => {
+            if (dependency.targetLayerId !== layerIdRemap.from) return dependency;
+            taskChanged = true;
+            layerChanged = true;
+            return { ...dependency, targetLayerId: layerIdRemap.to };
+          });
+          return layerChanged ? { ...existing, dependencies } : existing;
+        });
+        return taskChanged ? { ...task, layers } : task;
+      });
+    }
     const updatedTask = updatedTasks.find(task => task.id === editingLayer.taskId);
     if (updatedTask && layer.type !== 'theoretique') {
       updatedTasks = updatedTasks.map(task =>

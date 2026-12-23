@@ -70,11 +70,12 @@ export const syncTheoreticalDependenciesToRealLayers = (tasks: Task[]): Task[] =
     task.layers.forEach(layer => taskByLayerId.set(layer.id, { task, layer }));
   });
 
-  const dependenciesToAdd = new Map<string, NonNullable<TaskLayer['dependencies']>>();
+  const dependenciesByLayerId = new Map<string, NonNullable<TaskLayer['dependencies']>>();
   tasks.forEach(dependentTask => {
     const realDependentLayers = dependentTask.layers.filter(layer => layer.type === 'reel');
     if (realDependentLayers.length !== 1) return;
     const realDependentLayer = realDependentLayers[0];
+    let dependencies = [...(realDependentLayer.dependencies ?? [])];
 
     dependentTask.layers
       .filter(layer => layer.type === 'theoretique')
@@ -88,35 +89,47 @@ export const syncTheoreticalDependenciesToRealLayers = (tasks: Task[]): Task[] =
           const realTargetLayer = realTargetLayers[0];
           if (realTargetLayer.id === realDependentLayer.id) return;
 
+          dependencies = dependencies.filter(
+            existing =>
+              existing.targetLayerId !== dependency.targetLayerId ||
+              existing.type !== dependency.type ||
+              existing.offset !== dependency.offset
+          );
           const mirroredDependency = {
             ...dependency,
             targetLayerId: realTargetLayer.id,
           };
-          const currentDependencies =
-            dependenciesToAdd.get(realDependentLayer.id) ?? realDependentLayer.dependencies ?? [];
-          const alreadyExists = currentDependencies.some(
+          const alreadyExists = dependencies.some(
             existing =>
               existing.targetLayerId === mirroredDependency.targetLayerId &&
               existing.type === mirroredDependency.type &&
               existing.offset === mirroredDependency.offset
           );
-          if (!alreadyExists) {
-            dependenciesToAdd.set(realDependentLayer.id, [
-              ...currentDependencies,
-              mirroredDependency,
-            ]);
-          }
+          if (!alreadyExists) dependencies.push(mirroredDependency);
         });
       });
+
+    dependenciesByLayerId.set(realDependentLayer.id, dependencies);
   });
 
-  if (dependenciesToAdd.size === 0) return tasks;
+  if (dependenciesByLayerId.size === 0) return tasks;
 
   return tasks.map(task => {
     let taskChanged = false;
     const layers = task.layers.map(layer => {
-      const dependencies = dependenciesToAdd.get(layer.id);
-      if (!dependencies) return layer;
+      const dependencies = dependenciesByLayerId.get(layer.id);
+      const currentDependencies = layer.dependencies ?? [];
+      if (
+        !dependencies ||
+        (currentDependencies.length === dependencies.length &&
+          currentDependencies.every(
+            (dependency, index) =>
+              dependency.targetLayerId === dependencies[index].targetLayerId &&
+              dependency.type === dependencies[index].type &&
+              dependency.offset === dependencies[index].offset
+          ))
+      )
+        return layer;
       taskChanged = true;
       return { ...layer, dependencies };
     });

@@ -37,14 +37,17 @@ export const buildResumeSections = (tasks: Task[], projects: Project[]): ResumeS
     );
     const baseLabel = labelParts.join(' › ');
     const progressCircles = getTaskProgressCircles(task, tasks);
+    const realProgressCircles = progressCircles.filter(circle => circle.source === 'reel');
+    const resumeProgressCircles =
+      realProgressCircles.length > 0 ? realProgressCircles : progressCircles;
 
-    progressCircles.forEach((circle, index) => {
+    resumeProgressCircles.forEach((circle, index) => {
       const progress = normalizeProgress(circle.progress);
       const item: ResumeItem = {
         id: task.id,
         layerId: circle.source === 'task' ? layerProgress?.layerId : circle.id,
         label:
-          progressCircles.length > 1
+          resumeProgressCircles.length > 1
             ? `${baseLabel} — Barre ${index + 1}`
             : baseLabel,
         progress,
