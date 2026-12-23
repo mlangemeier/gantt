@@ -617,11 +617,11 @@ export function generatePrintHTML(
       padding: 0 10px; white-space: nowrap; text-overflow: ellipsis; border-right: 1px solid #e5eaf1;
       font-size: 8px;
     }
-    .global-project-row .row-sidebar {
+    .print-row.global-project-row .row-sidebar {
       color: #fff; background: #172a46; font-size: 10px; font-weight: 750; letter-spacing: .15px;
       border-right: 2px solid #0f172a;
     }
-    .global-project-row .row-timeline { background-color: #f2f6fb; }
+    .print-row.global-project-row .row-timeline { background-color: #f2f6fb; }
     .project-row .row-sidebar {
       color: #1e3a5f; background: #edf3fa; font-weight: 750; text-transform: uppercase; letter-spacing: .3px;
       font-size: 8px; border-right: 2px solid #2d5a8a;
