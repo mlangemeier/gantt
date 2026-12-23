@@ -133,6 +133,10 @@ export const PrintActionButton = ({
       {showPrintDialog &&
         createPortal(
           <div
+            data-print-dialog=""
+            role="dialog"
+            aria-modal="true"
+            aria-label="Imprimer le Gantt"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
             onClick={handleCloseDialog}
           >
@@ -196,3 +200,4 @@ export const PrintActionButton = ({
     </>
   );
 };
+
