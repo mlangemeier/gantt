@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { startOfDay } from 'date-fns'
-import { getEffectiveDates, propagateDependencies } from './dependencyUtils'
+import {
+  getEffectiveDates,
+  propagateDependencies,
+  syncTheoreticalDependenciesToRealLayers,
+} from './dependencyUtils'
 import type { Task, TaskLayer } from '../types'
 
 // Helper to create fixed dates (avoiding timezone issues)
@@ -33,6 +37,38 @@ const createTask = (id: string, layers: Partial<TaskLayer>[]): Task => ({
 })
 
 describe('dependencyUtils', () => {
+  describe('syncTheoreticalDependenciesToRealLayers', () => {
+    it('keeps theoretical links and mirrors them only between real layers', () => {
+      const theoreticalDependency = { targetLayerId: 'source-theoretical', type: 'FS' as const, offset: 0 }
+      const tasks = [
+        createTask('source', [
+          { id: 'source-theoretical', type: 'theoretique' },
+          { id: 'source-real', type: 'reel' },
+        ]),
+        createTask('dependent', [
+          {
+            id: 'dependent-theoretical',
+            type: 'theoretique',
+            dependencies: [theoreticalDependency],
+          },
+          {
+            id: 'dependent-real',
+            type: 'reel',
+            dependencies: [theoreticalDependency],
+          },
+        ]),
+      ]
+
+      const result = syncTheoreticalDependenciesToRealLayers(tasks)
+      const dependent = result.find(task => task.id === 'dependent')!
+
+      expect(dependent.layers[0].dependencies).toEqual([theoreticalDependency])
+      expect(dependent.layers[1].dependencies).toEqual([
+        { ...theoreticalDependency, targetLayerId: 'source-real' },
+      ])
+    })
+  })
+
   describe('getEffectiveDates', () => {
     it('should return original dates when no dependencies', () => {
       const tasks = [

@@ -44,7 +44,7 @@ describe('buildResumeSections', () => {
     });
   });
 
-  it('lists every progress bar independently in the appropriate category', () => {
+  it('uses real bars instead of theoretical progress when both are available', () => {
     const tasks = [
       createTask('parent', 'Parent', 0, 'reel', { layers: [] }),
       createTask('finished-child', 'Finished child', 100, 'reel', { parentId: 'parent' }),
@@ -70,16 +70,76 @@ describe('buildResumeSections', () => {
       ['Projet › Parent › Finished child', 100],
     ]);
     expect(sections.inProgress.map(item => [item.label, item.progress, item.progressSource])).toEqual([
-      ['Projet › In progress — Barre 1', 45, 'Réel'],
-      ['Projet › In progress — Barre 2', 80, 'Théorique'],
+      ['Projet › In progress', 45, 'Réel'],
       ['Projet › Theoretical progress', 30, 'Théorique'],
     ]);
     expect(sections.inProgress.map(item => item.layerId)).toEqual([
       'real-layer',
-      'theoretical-layer',
       'theoretical-progress-theoretique',
     ]);
-    expect(sections.toDo.map(item => item.progressSource)).toEqual(['Réel', 'Théorique']);
+    expect(sections.toDo.map(item => item.progressSource)).toEqual(['Réel']);
+  });
+
+  it('does not put a zero-percent theoretical bar in To do when its task is complete in real progress', () => {
+    const task = createTask('mechanique', 'Remonter', 0, 'reel', {
+      layers: [
+        createLayer('theoretical-plan', 'theoretique', 0),
+        createLayer('real-completion', 'reel', 100),
+      ],
+    });
+
+    const sections = buildResumeSections([task], [project]);
+
+    expect(sections.done.map(item => [item.label, item.progress, item.progressSource])).toEqual([
+      ['Projet › Remonter', 100, 'Réel'],
+    ]);
+    expect(sections.toDo).toEqual([]);
+  });
+
+  it('marks duplicate Remonter subtasks done from their own real bars', () => {
+    const sampleWheel: Task = {
+      id: 'module-sample-wheel',
+      name: 'Module SampleWheel',
+      projectId: project.id,
+      layers: [],
+    };
+    const incubator: Task = {
+      id: 'module-incubator',
+      name: 'Module Incubateur',
+      projectId: project.id,
+      layers: [],
+    };
+    const tasks = [
+      sampleWheel,
+      incubator,
+      {
+        ...createTask('remonter-wheel', 'Remonter', 0, 'reel', {
+          layers: [
+            createLayer('wheel-plan', 'theoretique', 0),
+            createLayer('wheel-actual', 'reel', 100),
+          ],
+        }),
+        parentId: sampleWheel.id,
+      },
+      {
+        ...createTask('remonter-incubator', 'Remonter', 0, 'reel', {
+          layers: [
+            createLayer('incubator-plan', 'theoretique', 0),
+            createLayer('incubator-actual', 'reel', 100),
+          ],
+        }),
+        parentId: incubator.id,
+      },
+    ];
+
+    const sections = buildResumeSections(tasks, [project]);
+    const remonterItems = sections.done.filter(item => item.label.endsWith('› Remonter'));
+
+    expect(remonterItems.map(item => [item.label, item.progress, item.layerId])).toEqual([
+      ['Projet › Module SampleWheel › Remonter', 100, 'wheel-actual'],
+      ['Projet › Module Incubateur › Remonter', 100, 'incubator-actual'],
+    ]);
+    expect(sections.toDo.some(item => item.label.endsWith('› Remonter'))).toBe(false);
   });
 
   it('creates distinct selectable summary items for each real layer', () => {
