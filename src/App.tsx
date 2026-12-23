@@ -105,7 +105,12 @@ function App() {
     if (!isMoreMenuOpen) return;
 
     const handleOutsidePointerDown = (event: PointerEvent) => {
-      if (!moreMenuRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      // The print dialog is portaled to <body>: clicks inside it must not close the menu,
+      // otherwise PrintActionButton (and its dialog) unmounts before "Imprimer" is handled.
+      const isInsidePrintDialog =
+        target instanceof Element && target.closest('[data-print-dialog]') !== null;
+      if (!moreMenuRef.current?.contains(target) && !isInsidePrintDialog) {
         setIsMoreMenuOpen(false);
       }
     };
