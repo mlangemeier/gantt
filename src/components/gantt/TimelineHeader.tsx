@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { isWeekend, isToday, isSameDay } from 'date-fns';
+import { useState } from 'react';
 import { HEADER_HEIGHT } from './constants';
 import { MarkerToolbar } from './MarkerToolbar';
 import { useGanttComputed } from './GanttContexts';
@@ -7,26 +8,19 @@ import { useGanttUI } from './GanttContexts';
 import { useGanttNavigation } from './GanttContexts';
 import { getTimelineDateGroupLabel, getTimelineDateGroups } from './utils/timelineScale';
 
-export const TimelineHeader = () => {
+interface TimelineHeaderProps {
+  innerRef?: React.Ref<HTMLDivElement>;
+}
+
+export const TimelineHeader = ({ innerRef }: TimelineHeaderProps) => {
   const { days, dayWidth, totalWidth, focusDate } = useGanttComputed();
-  const { headerScrollRef, scrollContainerRef, isResizing, handleResizeStart, weekendEnabled } = useGanttUI();
+  const { isResizing, handleResizeStart, weekendEnabled } = useGanttUI();
   const { zoomLevel } = useGanttNavigation();
   const dateGroups = useMemo(() => getTimelineDateGroups(days, zoomLevel), [days, zoomLevel]);
 
-  useEffect(() => {
-    const scrollContainer = scrollContainerRef.current;
-    const headerContainer = headerScrollRef.current;
-    if (!scrollContainer || !headerContainer) return;
-    const handleScroll = () => {
-      headerContainer.scrollLeft = scrollContainer.scrollLeft;
-    };
-    scrollContainer.addEventListener('scroll', handleScroll);
-    return () => scrollContainer.removeEventListener('scroll', handleScroll);
-  }, [headerScrollRef, scrollContainerRef]);
-
   return (
     <div
-      className="flex sticky top-0 z-20 bg-gantt-header border-b border-border"
+      className="flex shrink-0 border-b border-border bg-gantt-header"
       style={{ height: HEADER_HEIGHT }}
     >
       <div
@@ -44,11 +38,13 @@ export const TimelineHeader = () => {
         onPointerDown={handleResizeStart}
       >
         <div
-          className={`absolute inset-y-0 left-1/2 -translate-x-1/2 w-1 transition-colors ${isResizing ? 'bg-primary' : 'bg-transparent group-hover:bg-primary/40'}`}
+          className={`absolute inset-y-0 left-1/2 -translate-x-1/2 w-1 transition-colors ${
+            isResizing ? 'bg-primary' : 'bg-transparent group-hover:bg-primary/40'
+          }`}
         />
       </div>
-      <div ref={headerScrollRef} className="flex-1 overflow-hidden">
-        <div className="flex" style={{ width: totalWidth }}>
+      <div className="flex-1 overflow-hidden">
+        <div ref={innerRef} className="flex will-change-transform" style={{ width: totalWidth }}>
           {dateGroups.map((group, i) => {
             const groupWidth = group.days.length * dayWidth;
             const isDaily = zoomLevel === 'day';
@@ -89,7 +85,11 @@ export const TimelineHeader = () => {
                 key={`${group.start.getTime()}-${i}`}
                 title={title}
                 aria-label={title}
-                className={`shrink-0 flex flex-col items-center justify-end overflow-hidden pb-1 text-[10px] font-medium border-r border-border ${isWknd && !weekendEnabled ? 'bg-muted/50 text-muted-foreground/60' : 'text-muted-foreground'} ${isTdy ? '!bg-violet-100 !text-violet-700 !font-bold' : ''} ${isFocus ? '!bg-red-50 !text-red-700 !font-bold' : ''}`}
+                className={`shrink-0 flex flex-col items-center justify-end overflow-hidden pb-1 text-[10px] font-medium border-r border-border ${
+                  isWknd && !weekendEnabled ? 'bg-muted/50 text-muted-foreground/60' : 'text-muted-foreground'
+                } ${isTdy ? '!bg-violet-100 !text-violet-700 !font-bold' : ''} ${
+                  isFocus ? '!bg-red-50 !text-red-700 !font-bold' : ''
+                }`}
                 style={{ width: groupWidth }}
               >
                 {zoomLevel === 'hour' ? (
@@ -119,7 +119,9 @@ export const TimelineHeader = () => {
                     <span className="truncate uppercase">{label}</span>
                     {!(zoomLevel === 'month' && groupWidth < 28) && (
                       <span
-                        className={`text-xs font-bold ${isTdy ? 'text-violet-700' : ''} ${isFocus ? 'text-red-700' : ''}`}
+                        className={`text-xs font-bold ${isTdy ? 'text-violet-700' : ''} ${
+                          isFocus ? 'text-red-700' : ''
+                        }`}
                       >
                         {dateLabel}
                       </span>
@@ -174,7 +176,6 @@ export const NavigationToolbar = () => {
   return (
     <div className="flex shrink-0 items-center" onKeyDown={handleKeyDown} tabIndex={0}>
       <div className="flex items-center gap-1">
-        {/* Hamburger menu for mobile */}
         <button
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           className="lg:hidden w-8 h-8 flex items-center justify-center rounded-md bg-card border border-border hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"

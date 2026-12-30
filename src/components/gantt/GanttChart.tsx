@@ -83,7 +83,7 @@ interface Props {
   onTasksCommit?: (previousTasks: Task[]) => void;
   onProjectsChange: (projects: Project[]) => void;
   onStateChange?: (tasks: Task[], projects: Project[]) => void;
-  onError?: (error: Error) => void; // ✅ NOUVEAU
+  onError?: (error: Error) => void;
   safetyMarginEnabled: boolean;
   globalExpanded: boolean;
   weekendEnabled: boolean;
@@ -130,12 +130,12 @@ export const GanttChart = ({
   const [focusDate, setFocusDate] = useState<Date | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // ✅ Responsive
   const responsiveDayWidth = useResponsiveDayWidth();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const headerScrollRef = useRef<HTMLDivElement>(null);
+  const headerInnerRef = useRef<HTMLDivElement>(null); // ✅ Ref pour synchroniser le header
   const lastHandledResumeRequestRef = useRef<number | null>(null);
   const pendingZoomAnchorRef = useRef<Date | null>(null);
 
@@ -153,6 +153,30 @@ export const GanttChart = ({
     const observer = new ResizeObserver(updateViewportWidth);
     observer.observe(container);
     return () => observer.disconnect();
+  }, []);
+
+  // ✅ Synchro header↔timeline via transform (décimal) pour éviter la dérive sub-pixel
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    const headerInner = headerInnerRef.current;
+    if (!scrollContainer || !headerInner) return;
+
+    let rafId = 0;
+    const sync = () => {
+      headerInner.style.transform = `translateX(${-scrollContainer.scrollLeft}px)`;
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(sync);
+    };
+    
+    sync();
+    
+    scrollContainer.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      scrollContainer.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   const globalProjectDateRange = useMemo(
@@ -376,7 +400,6 @@ export const GanttChart = ({
     if (nextProjects !== projects) onProjectsChange(nextProjects);
   };
 
-  // ✅ Keyboard Navigation
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -386,7 +409,6 @@ export const GanttChart = ({
         target.tagName === 'SELECT' ||
         target.isContentEditable;
 
-      // Don't handle keys if user is typing in an input
       if (
         isInput &&
         (e.key === 'ArrowLeft' ||
@@ -397,19 +419,17 @@ export const GanttChart = ({
         return;
       }
 
-      // Arrow keys for timeline navigation
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
         const container = scrollContainerRef.current;
         if (!container) return;
-        const scrollAmount = dayWidth * 3; // 3 days
+        const scrollAmount = dayWidth * 3;
         container.scrollBy({
           left: e.key === 'ArrowLeft' ? -scrollAmount : scrollAmount,
           behavior: 'smooth',
         });
       }
 
-      // Arrow Up/Down for task navigation
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const taskRows = Array.from(containerRef.current?.querySelectorAll('[data-task-id]') || []);
@@ -425,7 +445,6 @@ export const GanttChart = ({
         }
       }
 
-      // Home/End for timeline start/end
       if (e.key === 'Home') {
         e.preventDefault();
         scrollContainerRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
@@ -438,7 +457,6 @@ export const GanttChart = ({
         });
       }
 
-      // Escape to close modals/sidebar
       if (e.key === 'Escape') {
         if (isSidebarOpen) setIsSidebarOpen(false);
         if (layersHooks.editingLayer) layersHooks.setEditingLayer(null);
@@ -483,7 +501,6 @@ export const GanttChart = ({
   const organizedRows = getOrganizedRows(tasks, projects);
   const totalHeight = calculateTotalHeight(organizedRows);
 
-  // ✅ Virtualizer for sidebar rows
   const rowsScrollRef = useRef<HTMLDivElement>(null);
   const rowVirtualizer = useVirtualizer({
     count: organizedRows.length,
@@ -657,7 +674,6 @@ export const GanttChart = ({
     onTasksChange,
   ]);
 
-  // ✅ PROJET GLOBAL : Calcul des marqueurs Start/Finish
   const globalProjectProgress = getGlobalProjectProgress(projects, tasks);
   const globalProjectMarkers = useMemo(() => {
     const latestFinishMarker = getLatestFinishMarker(projects, tasks);
@@ -727,7 +743,6 @@ export const GanttChart = ({
     [tasks]
   );
 
-  // ✅ EN COURS : Calcul de la position X de la colonne focus
   const focusColumnLeft = useMemo(() => {
     if (!focusDate) return -1;
     const startNorm = startOfDay(startDate);
@@ -738,7 +753,6 @@ export const GanttChart = ({
     return daysDiff * dayWidth;
   }, [focusDate, startDate, dayWidth]);
 
-  // ✅ EN COURS : Déployer les projets/tâches/sous-tâches quand focusDate change
   useEffect(() => {
     if (!focusDate) return;
 
@@ -768,7 +782,6 @@ export const GanttChart = ({
       return { ...task, subtaskCollapsed: false };
     });
 
-    // ✅ CORRECTION : Comparaison robuste (JSON.stringify ne gère pas les Date)
     const projectsChanged = newProjects.some(
       (p, i) =>
         p.id !== projects[i]?.id ||
@@ -782,17 +795,6 @@ export const GanttChart = ({
     if (projectsChanged) onProjectsChange(newProjects);
     if (tasksChanged) onTasksChange(newTasks);
   }, [focusDate, projects, tasks, onProjectsChange, onTasksChange]);
-
-  useEffect(() => {
-    const scrollContainer = scrollContainerRef.current;
-    const headerContainer = headerScrollRef.current;
-    if (!scrollContainer || !headerContainer) return;
-    const handleScroll = () => {
-      headerContainer.scrollLeft = scrollContainer.scrollLeft;
-    };
-    scrollContainer.addEventListener('scroll', handleScroll);
-    return () => scrollContainer.removeEventListener('scroll', handleScroll);
-  }, []);
 
   useEffect(() => {
     if (!pendingScroll) return;
@@ -809,8 +811,6 @@ export const GanttChart = ({
     setPendingScroll(null);
   }, [dateRange, pendingScroll, dayWidth, zoomLevel]);
 
-  // ✅ Sync globalExpanded to all projects' collapsed state
-  // globalExpanded=true means expanded (collapsed=false), globalExpanded=false means collapsed (collapsed=true)
   useEffect(() => {
     projectsHooks.setAllProjectsCollapsed(!globalExpanded);
   }, [globalExpanded]);
@@ -830,21 +830,26 @@ export const GanttChart = ({
     [zoomLevel]
   );
 
+  // ✅ CORRECTION MARGE DE SÉCURITÉ : Ajout de setCurrentMonth pour forcer le recalcul
   const scrollLeft = useCallback(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
     const daysPerScroll = zoomLevel === 'hour' ? 1 : 7;
     if (container.scrollLeft <= dayWidth * daysPerScroll) {
-      const monthEarlier = addMonths(dateRange.start, -1);
-      const start =
-        zoomLevel === 'week'
-          ? alignTimelineRangeToWeeks({ start: monthEarlier, end: dateRange.end }).start
-          : monthEarlier;
+      const newStart = addDays(dateRange.start, -7);
       setPendingScroll({
         direction: -1,
-        addedDays: differenceInCalendarDays(dateRange.start, start),
+        addedDays: differenceInCalendarDays(dateRange.start, newStart),
       });
-      setDateRange(current => ({ ...current, start }));
+      setDateRange(current => ({
+        ...current,
+        start:
+          zoomLevel === 'week'
+            ? alignTimelineRangeToWeeks({ start: newStart, end: current.end }).start
+            : newStart,
+      }));
+      // ✅ Indispensable pour que les marqueurs de marge de sécurité se réaffichent
+      setCurrentMonth(startOfMonth(newStart));
       return;
     }
     container.scrollBy({ left: -dayWidth * daysPerScroll, behavior: 'smooth' });
@@ -858,7 +863,7 @@ export const GanttChart = ({
     if (container.scrollLeft + dayWidth * daysPerScroll >= maxScroll) {
       setPendingScroll({ direction: 1, addedDays: 0 });
       setDateRange(current => {
-        const nextEnd = addMonths(current.end, 1);
+        const nextEnd = addDays(current.end, 7);
         return {
           ...current,
           end:
@@ -872,7 +877,6 @@ export const GanttChart = ({
     container.scrollBy({ left: dayWidth * daysPerScroll, behavior: 'smooth' });
   }, [dayWidth, zoomLevel]);
 
-  // ✅ Split Context Values - computed once per render
   const dataContextValue = useMemo(() => ({ tasks, projects }), [tasks, projects]);
 
   const uiContextValue = useMemo(
@@ -1082,8 +1086,8 @@ export const GanttChart = ({
                       } as React.CSSProperties
                     }
                   >
-                    {/* Timeline Header */}
-                    <TimelineHeader />
+                    {/* ✅ TimelineHeader avec innerRef pour la synchro */}
+                    <TimelineHeader innerRef={headerInnerRef} />
 
                     {/* Corps */}
                     <div
@@ -1093,7 +1097,7 @@ export const GanttChart = ({
                       aria-label="Liste des projets et tâches"
                       tabIndex={0}
                     >
-                      {/* Colonne latérale */}
+                      {/* Colonne latérale (fixe horizontalement) */}
                       <div
                         className="shrink-0 border-r border-border bg-card"
                         style={{ width: sidebarWidth, minWidth: sidebarWidth, paddingBottom: 16 }}
@@ -1103,7 +1107,6 @@ export const GanttChart = ({
                         >
                           <GlobalProjectRowSidebar />
 
-                          {/* Virtualized rows */}
                           <div
                             style={{
                               height: totalHeight,
@@ -1178,7 +1181,7 @@ export const GanttChart = ({
                         </div>
                       </div>
 
-                      {/* Zone scrollable */}
+                      {/* SEUL conteneur de scroll horizontal (barre bleue unique) */}
                       <div
                         ref={scrollContainerRef}
                         className="gantt-timeline-scrollbar flex-1"
@@ -1203,10 +1206,7 @@ export const GanttChart = ({
                             height: totalHeight + PROJECT_ROW_HEIGHT,
                           }}
                         >
-                          {/* ✅ PROJET GLOBAL : Ligne "Projet Global" avec barre et drapeaux */}
                           <GlobalProjectRowTimeline />
-
-                          {/* ✅ EN COURS : Colonne focus rouge (après la ligne Projet Global) */}
                           <FocusColumn />
 
                           {hasTasks ? (
