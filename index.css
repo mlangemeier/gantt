@@ -1,0 +1,1048 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Couleurs de base */
+  --background: 220 20% 97%;
+  --foreground: 220 25% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 25% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 25% 10%;
+  --primary: 220 70% 45%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 15% 92%;
+  --secondary-foreground: 220 25% 10%;
+  --muted: 220 15% 94%;
+  --muted-foreground: 220 15% 35%; /* Fixed: darker for 4.5:1 contrast on light bg */
+  --accent: 220 15% 92%;
+  --accent-foreground: 220 25% 10%;
+  --destructive: 0 75% 50%; /* Fixed: darker for better contrast */
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 15% 85%; /* Fixed: slightly darker */
+  --input: 220 15% 85%;
+  --ring: 220 70% 45%;
+  --radius: 0.5rem;
+
+  /* Semantic color tokens for status badges */
+  --success: 150 70% 35%;
+  --success-foreground: 0 0% 100%;
+  --success-bg: 150 70% 95%;
+  --warning: 35 90% 45%;
+  --warning-foreground: 0 0% 100%;
+  --warning-bg: 35 90% 95%;
+  --info: 200 80% 45%;
+  --info-foreground: 0 0% 100%;
+  --info-bg: 200 80% 95%;
+
+  /* Theoretical bar contrast fix */
+  --theoretical-bar-bg: 220 15% 88%;
+  --theoretical-bar-border: 220 15% 65%;
+
+  /* ============================================
+     TYPOGRAPHY SYSTEM (Major Third ratio 1.25)
+     ============================================ */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Font sizes - Major third scale (1.25) */
+  --text-2xs: 0.625rem; /* 10px */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.875rem; /* 14px */
+  --text-base: 1rem; /* 16px */
+  --text-lg: 1.125rem; /* 18px */
+  --text-xl: 1.25rem; /* 20px */
+  --text-2xl: 1.563rem; /* 25px */
+  --text-3xl: 1.953rem; /* 31px */
+  --text-4xl: 2.441rem; /* 39px */
+
+  /* Font weights */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* Line heights */
+  --leading-none: 1;
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+  --leading-loose: 2;
+
+  /* Letter spacing */
+  --tracking-tighter: -0.05em;
+  --tracking-tight: -0.025em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.025em;
+  --tracking-wider: 0.05em;
+  --tracking-widest: 0.1em;
+
+  /* ============================================
+     SPACING SYSTEM (4px base unit)
+     ============================================ */
+  --space-0: 0;
+  --space-1: 0.25rem; /* 4px */
+  --space-2: 0.5rem; /* 8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px */
+  --space-8: 2rem; /* 32px */
+  --space-10: 2.5rem; /* 40px */
+  --space-12: 3rem; /* 48px */
+  --space-16: 4rem; /* 64px */
+  --space-20: 5rem; /* 80px */
+  --space-24: 6rem; /* 96px */
+
+  /* ============================================
+     ANIMATION SYSTEM
+     ============================================ */
+  --duration-75: 75ms;
+  --duration-100: 100ms;
+  --duration-150: 150ms;
+  --duration-200: 200ms;
+  --duration-300: 300ms;
+  --duration-500: 500ms;
+  --duration-700: 700ms;
+  --duration-1000: 1000ms;
+
+  /* Easing - Exponential ease-out (Material Design standard) */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Exponential ease-out replacements for bounce easing */
+  --ease-out-back: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-back: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ============================================
+     SEMANTIC COLOR TOKENS (Extended)
+     ============================================ */
+  --color-success: var(--success);
+  --color-success-hover: 150 70% 30%;
+  --color-success-bg: var(--success-bg);
+  --color-success-border: 150 70% 40%;
+
+  --color-warning: var(--warning);
+  --color-warning-hover: 35 90% 40%;
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: 35 90% 50%;
+
+  --color-info: var(--info);
+  --color-info-hover: 200 80% 40%;
+  --color-info-bg: var(--info-bg);
+  --color-info-border: 200 80% 50%;
+
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: 0 75% 45%;
+  --color-destructive-bg: 0 75% 95%;
+  --color-destructive-border: 0 75% 50%;
+
+  --color-focus: var(--ring);
+  --color-focus-ring: var(--ring);
+
+  /* Safety margin semantic tokens (magenta/pink family for buffer visualization) */
+  --safety-margin: 330 80% 55%;
+  --safety-margin-foreground: 0 0% 100%;
+  --safety-margin-bg: 330 80% 95%;
+  --safety-margin-border: 330 80% 50%;
+  --color-safety-margin: var(--safety-margin);
+  --color-safety-margin-hover: 330 80% 50%;
+  --color-safety-margin-bg: var(--safety-margin-bg);
+  --color-safety-margin-border: var(--safety-margin-border);
+
+  /* ============================================
+     BORDER RADIUS
+     ============================================ */
+  --radius-none: 0;
+  --radius-sm: 0.25rem; /* 4px */
+  --radius-md: 0.375rem; /* 6px */
+  --radius-lg: 0.5rem; /* 8px */
+  --radius-xl: 0.75rem; /* 12px */
+  --radius-2xl: 1rem; /* 16px */
+  --radius-full: 9999px;
+
+  /* ============================================
+     SHADOWS
+     ============================================ */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+}
+
+/* Styles de base */
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar personnalisée */
+.overflow-auto::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.overflow-auto::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+}
+.overflow-auto::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 4px;
+}
+.overflow-auto::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}
+
+.layer-modal-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.layer-modal-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.gantt-timeline-scrollbar {
+  scrollbar-color: hsl(var(--primary)) hsl(var(--muted));
+}
+
+.gantt-day-grid-row {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(var(--day-width) - 1px),
+    hsl(var(--border)) calc(var(--day-width) - 1px),
+    hsl(var(--border)) var(--day-width)
+  );
+}
+
+.gantt-hour-grid-row {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(var(--hour-width) - 1px),
+    hsl(var(--border)) calc(var(--hour-width) - 1px),
+    hsl(var(--border)) var(--hour-width)
+  );
+}
+
+.gantt-timeline-scrollbar::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.gantt-timeline-scrollbar::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+}
+
+.gantt-timeline-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary));
+  border: 2px solid hsl(var(--muted));
+  border-radius: 6px;
+}
+
+.gantt-timeline-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.85);
+}
+
+/* ✅ NOUVEAU : Animation pulse pour la pastille EN COURS */
+@keyframes pulse-halo {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+.pastille-halo {
+  animation: pulse-halo 2s ease-in-out infinite;
+}
+
+/* Animations existantes */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.2s ease-out;
+}
+
+/* ============================================
+   ACCESSIBILITY: Reduced Motion Support
+   ============================================ */
+/* Scope reduced motion to decorative animations only.
+   Preserve functional transitions: focus rings, loading states, error feedback, tooltips. */
+@media (prefers-reduced-motion: reduce) {
+  .pastille-halo,
+  .animate-fade-in,
+  .animate-slide-in,
+  .animate-scale-in,
+  .animate-slide-up,
+  .animate-slide-down,
+  .animate-slide-up-from-bottom,
+  .animate-slide-down-to-bottom {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  /* Disable decorative transitions only - preserve focus, loading, error states */
+  .transition-fast,
+  .transition-normal,
+  .transition-slow,
+  .transition-colors-fast,
+  .transition-colors,
+  .transition-transform,
+  .transition-opacity,
+  .transition-shadow {
+    transition-duration: 0.01ms !important;
+  }
+
+  /* Smooth scrolling is decorative */
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================
+   ACCESSIBILITY: Focus Visible
+   ============================================ */
+:focus:not(:focus-visible) {
+  outline: none;
+  ring: none;
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Ensure focus ring on all interactive elements */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role='button']:focus-visible,
+a:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Onboarding highlight */
+.onboarding-highlight {
+  box-shadow:
+    0 0 0 3px hsl(var(--primary)),
+    0 0 0 6px white !important;
+  border-radius: 6px !important;
+  z-index: 9999 !important;
+  position: relative !important;
+}
+
+/* ============================================
+   ONBOARDING MODAL STYLES
+   ============================================ */
+
+/* Mobile bottom-sheet animation */
+@keyframes slideUpFromBottom {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideDownToBottom {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.animate-slide-up-from-bottom {
+  animation: slideUpFromBottom var(--duration-300) var(--ease-out);
+}
+
+.animate-slide-down-to-bottom {
+  animation: slideDownToBottom var(--duration-200) var(--ease-in);
+}
+
+/* Bottom-sheet handle indicator */
+.bottom-sheet-handle {
+  width: 36px;
+  height: 4px;
+  background: hsl(var(--border));
+  border-radius: 2px;
+  margin: 0.75rem auto 0.5rem;
+}
+
+/* kbd styling for onboarding */
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 0.125rem 0.375rem;
+  background-color: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 0 hsl(var(--border));
+  white-space: nowrap;
+}
+
+/* Reduced motion for onboarding animations */
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-up-from-bottom,
+  .animate-slide-down-to-bottom {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================
+   TYPOGRAPHY UTILITY CLASSES
+   ============================================ */
+.text-2xs {
+  font-size: var(--text-2xs);
+}
+.text-xs {
+  font-size: var(--text-xs);
+}
+.text-sm {
+  font-size: var(--text-sm);
+}
+.text-base {
+  font-size: var(--text-base);
+}
+.text-lg {
+  font-size: var(--text-lg);
+}
+.text-xl {
+  font-size: var(--text-xl);
+}
+.text-2xl {
+  font-size: var(--text-2xl);
+}
+.text-3xl {
+  font-size: var(--text-3xl);
+}
+.text-4xl {
+  font-size: var(--text-4xl);
+}
+
+.font-normal {
+  font-weight: var(--font-normal);
+}
+.font-medium {
+  font-weight: var(--font-medium);
+}
+.font-semibold {
+  font-weight: var(--font-semibold);
+}
+.font-bold {
+  font-weight: var(--font-bold);
+}
+
+.leading-none {
+  line-height: var(--leading-none);
+}
+.leading-tight {
+  line-height: var(--leading-tight);
+}
+.leading-snug {
+  line-height: var(--leading-snug);
+}
+.leading-normal {
+  line-height: var(--leading-normal);
+}
+.leading-relaxed {
+  line-height: var(--leading-relaxed);
+}
+.leading-loose {
+  line-height: var(--leading-loose);
+}
+
+.tracking-tighter {
+  letter-spacing: var(--tracking-tighter);
+}
+.tracking-tight {
+  letter-spacing: var(--tracking-tight);
+}
+.tracking-normal {
+  letter-spacing: var(--tracking-normal);
+}
+.tracking-wide {
+  letter-spacing: var(--tracking-wide);
+}
+.tracking-wider {
+  letter-spacing: var(--tracking-wider);
+}
+.tracking-widest {
+  letter-spacing: var(--tracking-widest);
+}
+
+/* ============================================
+   SPACING UTILITY CLASSES
+   ============================================ */
+/* Margin */
+.m-0 {
+  margin: var(--space-0);
+}
+.m-1 {
+  margin: var(--space-1);
+}
+.m-2 {
+  margin: var(--space-2);
+}
+.m-3 {
+  margin: var(--space-3);
+}
+.m-4 {
+  margin: var(--space-4);
+}
+.m-5 {
+  margin: var(--space-5);
+}
+.m-6 {
+  margin: var(--space-6);
+}
+.m-8 {
+  margin: var(--space-8);
+}
+.m-10 {
+  margin: var(--space-10);
+}
+.m-auto {
+  margin: auto;
+}
+
+.mx-auto {
+  margin-left: auto;
+  margin-right: auto;
+}
+.my-auto {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.mt-0 {
+  margin-top: var(--space-0);
+}
+.mt-1 {
+  margin-top: var(--space-1);
+}
+.mt-2 {
+  margin-top: var(--space-2);
+}
+.mt-3 {
+  margin-top: var(--space-3);
+}
+.mt-4 {
+  margin-top: var(--space-4);
+}
+.mt-5 {
+  margin-top: var(--space-5);
+}
+.mt-6 {
+  margin-top: var(--space-6);
+}
+.mt-8 {
+  margin-top: var(--space-8);
+}
+
+.mb-0 {
+  margin-bottom: var(--space-0);
+}
+.mb-1 {
+  margin-bottom: var(--space-1);
+}
+.mb-2 {
+  margin-bottom: var(--space-2);
+}
+.mb-3 {
+  margin-bottom: var(--space-3);
+}
+.mb-4 {
+  margin-bottom: var(--space-4);
+}
+.mb-5 {
+  margin-bottom: var(--space-5);
+}
+.mb-6 {
+  margin-bottom: var(--space-6);
+}
+.mb-8 {
+  margin-bottom: var(--space-8);
+}
+
+.ml-0 {
+  margin-left: var(--space-0);
+}
+.ml-1 {
+  margin-left: var(--space-1);
+}
+.ml-2 {
+  margin-left: var(--space-2);
+}
+.ml-3 {
+  margin-left: var(--space-3);
+}
+.ml-4 {
+  margin-left: var(--space-4);
+}
+.ml-5 {
+  margin-left: var(--space-5);
+}
+.ml-6 {
+  margin-left: var(--space-6);
+}
+.ml-8 {
+  margin-left: var(--space-8);
+}
+
+.mr-0 {
+  margin-right: var(--space-0);
+}
+.mr-1 {
+  margin-right: var(--space-1);
+}
+.mr-2 {
+  margin-right: var(--space-2);
+}
+.mr-3 {
+  margin-right: var(--space-3);
+}
+.mr-4 {
+  margin-right: var(--space-4);
+}
+.mr-5 {
+  margin-right: var(--space-5);
+}
+.mr-6 {
+  margin-right: var(--space-6);
+}
+.mr-8 {
+  margin-right: var(--space-8);
+}
+
+/* Padding */
+.p-0 {
+  padding: var(--space-0);
+}
+.p-1 {
+  padding: var(--space-1);
+}
+.p-2 {
+  padding: var(--space-2);
+}
+.p-3 {
+  padding: var(--space-3);
+}
+.p-4 {
+  padding: var(--space-4);
+}
+.p-5 {
+  padding: var(--space-5);
+}
+.p-6 {
+  padding: var(--space-6);
+}
+.p-8 {
+  padding: var(--space-8);
+}
+.p-10 {
+  padding: var(--space-10);
+}
+
+.px-0 {
+  padding-left: var(--space-0);
+  padding-right: var(--space-0);
+}
+.px-1 {
+  padding-left: var(--space-1);
+  padding-right: var(--space-1);
+}
+.px-2 {
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+}
+.px-3 {
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+}
+.px-4 {
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
+}
+.px-5 {
+  padding-left: var(--space-5);
+  padding-right: var(--space-5);
+}
+.px-6 {
+  padding-left: var(--space-6);
+  padding-right: var(--space-6);
+}
+.px-8 {
+  padding-left: var(--space-8);
+  padding-right: var(--space-8);
+}
+
+.py-0 {
+  padding-top: var(--space-0);
+  padding-bottom: var(--space-0);
+}
+.py-1 {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+.py-2 {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+.py-3 {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+.py-4 {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+.py-5 {
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+.py-6 {
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-6);
+}
+.py-8 {
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-8);
+}
+
+/* Gap */
+.gap-0 {
+  gap: var(--space-0);
+}
+.gap-1 {
+  gap: var(--space-1);
+}
+.gap-2 {
+  gap: var(--space-2);
+}
+.gap-3 {
+  gap: var(--space-3);
+}
+.gap-4 {
+  gap: var(--space-4);
+}
+.gap-5 {
+  gap: var(--space-5);
+}
+.gap-6 {
+  gap: var(--space-6);
+}
+.gap-8 {
+  gap: var(--space-8);
+}
+
+/* Space-x / Space-y (for flex/grid children) */
+.space-x-0 > * + * {
+  margin-left: var(--space-0);
+}
+.space-x-1 > * + * {
+  margin-left: var(--space-1);
+}
+.space-x-2 > * + * {
+  margin-left: var(--space-2);
+}
+.space-x-3 > * + * {
+  margin-left: var(--space-3);
+}
+.space-x-4 > * + * {
+  margin-left: var(--space-4);
+}
+.space-x-5 > * + * {
+  margin-left: var(--space-5);
+}
+.space-x-6 > * + * {
+  margin-left: var(--space-6);
+}
+.space-x-8 > * + * {
+  margin-left: var(--space-8);
+}
+
+.space-y-0 > * + * {
+  margin-top: var(--space-0);
+}
+.space-y-1 > * + * {
+  margin-top: var(--space-1);
+}
+.space-y-2 > * + * {
+  margin-top: var(--space-2);
+}
+.space-y-3 > * + * {
+  margin-top: var(--space-3);
+}
+.space-y-4 > * + * {
+  margin-top: var(--space-4);
+}
+.space-y-5 > * + * {
+  margin-top: var(--space-5);
+}
+.space-y-6 > * + * {
+  margin-top: var(--space-6);
+}
+.space-y-8 > * + * {
+  margin-top: var(--space-8);
+}
+
+/* ============================================
+   ANIMATION UTILITY CLASSES
+   ============================================ */
+.animate-fade-in {
+  animation: fadeIn var(--duration-150) var(--ease-out);
+}
+.animate-slide-in {
+  animation: slideIn var(--duration-150) var(--ease-out);
+}
+.animate-scale-in {
+  animation: scaleIn var(--duration-150) var(--ease-out-back);
+}
+.animate-slide-up {
+  animation: slideUp var(--duration-200) var(--ease-out);
+}
+.animate-slide-down {
+  animation: slideDown var(--duration-200) var(--ease-out);
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Transition utilities */
+.transition-fast {
+  transition: all var(--duration-100) var(--ease-out);
+}
+.transition-normal {
+  transition: all var(--duration-150) var(--ease-out);
+}
+.transition-slow {
+  transition: all var(--duration-200) var(--ease-out);
+}
+
+.transition-colors-fast {
+  transition:
+    color var(--duration-100) var(--ease-out),
+    background-color var(--duration-100) var(--ease-out),
+    border-color var(--duration-100) var(--ease-out);
+}
+.transition-colors {
+  transition:
+    color var(--duration-150) var(--ease-out),
+    background-color var(--duration-150) var(--ease-out),
+    border-color var(--duration-150) var(--ease-out);
+}
+.transition-transform {
+  transition: transform var(--duration-150) var(--ease-out);
+}
+.transition-opacity {
+  transition: opacity var(--duration-150) var(--ease-out);
+}
+.transition-shadow {
+  transition: box-shadow var(--duration-150) var(--ease-out);
+}
+
+/* ============================================
+   SEMANTIC COLOR UTILITY CLASSES
+   ============================================ */
+.bg-success {
+  background-color: hsl(var(--color-success-bg));
+}
+.bg-success-hover:hover {
+  background-color: hsl(var(--color-success));
+  color: hsl(var(--success-foreground));
+}
+.text-success {
+  color: hsl(var(--color-success));
+}
+.border-success {
+  border-color: hsl(var(--color-success-border));
+}
+
+.bg-warning {
+  background-color: hsl(var(--color-warning-bg));
+}
+.bg-warning-hover:hover {
+  background-color: hsl(var(--color-warning));
+  color: hsl(var(--warning-foreground));
+}
+.text-warning {
+  color: hsl(var(--color-warning));
+}
+.border-warning {
+  border-color: hsl(var(--color-warning-border));
+}
+
+.bg-info {
+  background-color: hsl(var(--color-info-bg));
+}
+.bg-info-hover:hover {
+  background-color: hsl(var(--color-info));
+  color: hsl(var(--info-foreground));
+}
+.text-info {
+  color: hsl(var(--color-info));
+}
+.border-info {
+  border-color: hsl(var(--color-info-border));
+}
+
+.bg-destructive {
+  background-color: hsl(var(--color-destructive-bg));
+}
+.bg-destructive-hover:hover {
+  background-color: hsl(var(--color-destructive));
+  color: hsl(var(--destructive-foreground));
+}
+.text-destructive {
+  color: hsl(var(--color-destructive));
+}
+.border-destructive {
+  border-color: hsl(var(--color-destructive-border));
+}
+
+/* Focus ring utility */
+.focus-ring {
+  outline: 2px solid hsl(var(--color-focus-ring));
+  outline-offset: 2px;
+}
+.focus-ring:focus-visible {
+  outline: 2px solid hsl(var(--color-focus-ring));
+  outline-offset: 2px;
+}
+
+/* ============================================
+   BORDER RADIUS UTILITIES
+   ============================================ */
+.rounded-none {
+  border-radius: var(--radius-none);
+}
+.rounded-sm {
+  border-radius: var(--radius-sm);
+}
+.rounded-md {
+  border-radius: var(--radius-md);
+}
+.rounded-lg {
+  border-radius: var(--radius-lg);
+}
+.rounded-xl {
+  border-radius: var(--radius-xl);
+}
+.rounded-2xl {
+  border-radius: var(--radius-2xl);
+}
+.rounded-full {
+  border-radius: var(--radius-full);
+}
+
+/* ============================================
+   SHADOW UTILITIES
+   ============================================ */
+.shadow-xs {
+  box-shadow: var(--shadow-xs);
+}
+.shadow-sm {
+  box-shadow: var(--shadow-sm);
+}
+.shadow-md {
+  box-shadow: var(--shadow-md);
+}
+.shadow-lg {
+  box-shadow: var(--shadow-lg);
+}
+.shadow-xl {
+  box-shadow: var(--shadow-xl);
+}
+.shadow-2xl {
+  box-shadow: var(--shadow-2xl);
+}
