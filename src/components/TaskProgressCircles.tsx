@@ -16,8 +16,13 @@ export const TaskProgressCircles = ({ task, tasks }: TaskProgressCirclesProps) =
       onClick={event => event.stopPropagation()}
     >
       {progressCircles.map((circle, index) => {
+        const layer = task.layers.find(item => item.id === circle.id);
+        const isNotUseful = !!layer?.notUseful;
+
         let label = `Progression de ${task.name}`;
-        if (circle.source === 'theorique') {
+        if (isNotUseful) {
+          label = `${task.name} — calque non utile (N.A.)`;
+        } else if (circle.source === 'theorique') {
           label = `Prévision théorique de ${task.name}`;
           const theoreticalLayerIndex = progressCircles
             .slice(0, index + 1)
@@ -37,8 +42,10 @@ export const TaskProgressCircles = ({ task, tasks }: TaskProgressCirclesProps) =
         return (
           <ProgressCircle
             key={circle.id}
-            progress={circle.progress}
+            progress={isNotUseful ? 0 : circle.progress}
             label={label}
+            variant={isNotUseful ? 'not-useful' : 'default'}
+            centerLabel={isNotUseful ? 'N.A.' : undefined}
           />
         );
       })}

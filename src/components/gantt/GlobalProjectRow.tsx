@@ -8,7 +8,8 @@ import { ProgressCircle } from '../ProgressCircle';
 import { workingDaysBetween } from './utils/dateUtils';
 
 export const GlobalProjectRowSidebar = () => {
-  const { globalProjectProgress, globalProjectDateRange, globalProjectMarkers, weekendEnabled } = useGanttContext();
+  const { globalProjectProgress, globalProjectDateRange, globalProjectMarkers, weekendEnabled } =
+    useGanttContext();
 
   const globalDays = globalProjectDateRange
     ? workingDaysBetween(globalProjectDateRange.start, globalProjectDateRange.end, weekendEnabled)
@@ -67,6 +68,10 @@ export const GlobalProjectRowTimeline = () => {
     markersHooks,
     tasks,
     zoomLevel,
+    days,
+    weekendEnabled,
+    todayIndex,
+    todayColumnLeft,
   } = useGanttContext();
 
   const barTop = (PROJECT_ROW_HEIGHT - PROJECT_BAR_HEIGHT) / 2;
@@ -95,6 +100,27 @@ export const GlobalProjectRowTimeline = () => {
           : 'Aucun projet avec des dates'
       }
     >
+      {/* Week-ends grisés (option W exclue) — aligné tâches / sous-tâches */}
+      {!weekendEnabled &&
+        days.map((day, i) => {
+          const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+          if (!isWeekend) return null;
+          return (
+            <div
+              key={`gwe-${i}`}
+              className="absolute top-0 bottom-0 bg-muted/30 pointer-events-none"
+              style={{ left: i * dayWidth, width: dayWidth }}
+              aria-hidden
+            />
+          );
+        })}
+      {todayIndex >= 0 && (
+        <div
+          className="absolute top-0 bottom-0 bg-violet-100/50 border-l-2 border-violet-400 z-10 pointer-events-none"
+          style={{ left: todayColumnLeft, width: dayWidth }}
+          aria-hidden
+        />
+      )}
       {globalProjectDateRange && globalProjectBar && (
         <>
           <div
@@ -131,9 +157,15 @@ export const GlobalProjectRowTimeline = () => {
             const markerLeft = markerPosition.left + markerPosition.width / 2;
             const markerLabel = marker.type === 'start' ? 'Début' : 'Fin';
             const isStart = marker.type === 'start';
-            const markerFill = isStart ? 'hsl(var(--color-success))' : 'hsl(var(--color-destructive))';
-            const markerStroke = isStart ? 'hsl(var(--color-success-hover))' : 'hsl(var(--color-destructive-hover))';
-            const markerPole = isStart ? 'hsl(var(--color-success-hover))' : 'hsl(var(--color-destructive-hover))';
+            const markerFill = isStart
+              ? 'hsl(var(--color-success))'
+              : 'hsl(var(--color-destructive))';
+            const markerStroke = isStart
+              ? 'hsl(var(--color-success-hover))'
+              : 'hsl(var(--color-destructive-hover))';
+            const markerPole = isStart
+              ? 'hsl(var(--color-success-hover))'
+              : 'hsl(var(--color-destructive-hover))';
             return (
               <Fragment key={marker.id}>
                 {marginDates.length > 0 && (
@@ -242,7 +274,12 @@ export const GlobalProjectRowTimeline = () => {
                 <title>
                   {`Warning ${warning.type} — ${warning.taskName} — ${warning.date.toLocaleDateString('fr-FR')}${warning.note ? ` — ${warning.note}` : ''}`}
                 </title>
-                <path d="M12 2 L23 21 H1 Z" fill="hsl(var(--color-warning))" stroke="hsl(var(--color-warning-border))" strokeWidth="1.5" />
+                <path
+                  d="M12 2 L23 21 H1 Z"
+                  fill="hsl(var(--color-warning))"
+                  stroke="hsl(var(--color-warning-border))"
+                  strokeWidth="1.5"
+                />
                 <line
                   x1="12"
                   y1="8"
