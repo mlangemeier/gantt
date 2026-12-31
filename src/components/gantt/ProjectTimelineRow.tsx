@@ -12,22 +12,78 @@ interface ProjectTimelineRowProps {
   project: Project;
 }
 
+/** Bandes samedi/dimanche grisées (même logique que GanttBars / tâches). */
+function WeekendBands({
+  days,
+  dayWidth,
+  weekendEnabled,
+  todayIndex,
+  todayColumnLeft,
+}: {
+  days: Date[];
+  dayWidth: number;
+  weekendEnabled: boolean;
+  todayIndex: number;
+  todayColumnLeft: number;
+}) {
+  return (
+    <>
+      {!weekendEnabled &&
+        days.map((day, i) => {
+          const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+          if (!isWeekend) return null;
+          return (
+            <div
+              key={`we-${i}`}
+              className="absolute top-0 bottom-0 bg-muted/30 pointer-events-none"
+              style={{ left: i * dayWidth, width: dayWidth }}
+              aria-hidden
+            />
+          );
+        })}
+      {todayIndex >= 0 && (
+        <div
+          className="absolute top-0 bottom-0 bg-violet-100/50 border-l-2 border-violet-400 z-10 pointer-events-none"
+          style={{ left: todayColumnLeft, width: dayWidth }}
+          aria-hidden
+        />
+      )}
+    </>
+  );
+}
+
 export const ProjectTimelineRow = ({ project }: ProjectTimelineRowProps) => {
-  const { tasks, startDate, dayWidth, totalWidth, zoomLevel, safetyMarginEnabled } = useGanttContext();
+  const {
+    tasks,
+    startDate,
+    dayWidth,
+    totalWidth,
+    zoomLevel,
+    safetyMarginEnabled,
+    days,
+    weekendEnabled,
+    todayIndex,
+    todayColumnLeft,
+  } = useGanttContext();
 
   const projectDateRange = getProjectDateRange(project.id, tasks);
   const rowStyle: React.CSSProperties = {
     height: PROJECT_ROW_HEIGHT,
     width: totalWidth,
+    position: 'relative',
   };
 
   if (!projectDateRange) {
     return (
-      <div
-        key={project.id}
-        className="border-b border-border bg-muted/10"
-        style={rowStyle}
-      />
+      <div key={project.id} className="border-b border-border bg-muted/10" style={rowStyle}>
+        <WeekendBands
+          days={days}
+          dayWidth={dayWidth}
+          weekendEnabled={weekendEnabled}
+          todayIndex={todayIndex}
+          todayColumnLeft={todayColumnLeft}
+        />
+      </div>
     );
   }
 
@@ -41,15 +97,17 @@ export const ProjectTimelineRow = ({ project }: ProjectTimelineRowProps) => {
   );
   const barTop = (PROJECT_ROW_HEIGHT - PROJECT_BAR_HEIGHT) / 2;
 
-  // Safety margin for this project
-  const safetyMarginDays = safetyMarginEnabled ? getProjectSafetyMarginDays(project, tasks, safetyMarginEnabled) : 0;
+  const safetyMarginDays = safetyMarginEnabled
+    ? getProjectSafetyMarginDays(project, tasks, safetyMarginEnabled)
+    : 0;
   let marginDates: Date[] = [];
   if (safetyMarginDays > 0) {
-    // Find the latest finish marker for this project
     const finishLayerIds = getProjectMarkerLayerIds(project, 'finish');
     let latestFinishDate: Date | null = null;
     for (const layerId of finishLayerIds) {
-      const task = tasks.find(item => item.projectId === project.id && item.layers.some(layer => layer.id === layerId));
+      const task = tasks.find(
+        item => item.projectId === project.id && item.layers.some(layer => layer.id === layerId)
+      );
       const layer = task?.layers.find(item => item.id === layerId);
       if (task && layer) {
         const effectiveDates = getEffectiveDates(task.id, layer.id, tasks);
@@ -64,11 +122,15 @@ export const ProjectTimelineRow = ({ project }: ProjectTimelineRowProps) => {
   }
 
   return (
-    <div
-      key={project.id}
-      className="relative border-b border-border bg-muted/10"
-      style={rowStyle}
-    >
+    <div key={project.id} className="relative border-b border-border bg-muted/10" style={rowStyle}>
+      <WeekendBands
+        days={days}
+        dayWidth={dayWidth}
+        weekendEnabled={weekendEnabled}
+        todayIndex={todayIndex}
+        todayColumnLeft={todayColumnLeft}
+      />
+
       <div
         className="absolute"
         style={{
@@ -98,7 +160,7 @@ export const ProjectTimelineRow = ({ project }: ProjectTimelineRowProps) => {
           </>
         )}
       </div>
-      {/* Safety margin band */}
+
       {marginDates.length > 0 && (
         <div
           className="pointer-events-none absolute"

@@ -1,7 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  addMonths,
   eachDayOfInterval,
   addDays,
   differenceInCalendarDays,
@@ -35,11 +34,7 @@ import {
   getProjectMarkerLayerIds,
   removeProjectMarker,
 } from './utils/markerUtils';
-import {
-  getLatestFinishMarker,
-  getProjectSafetyMarginDays,
-  getSafetyMarginDates,
-} from './utils/safetyMarginUtils';
+import { getProjectSafetyMarginDays, getSafetyMarginDates } from './utils/safetyMarginUtils';
 import { useGanttDrag } from './hooks/useGanttDrag';
 import { useGanttResize } from './hooks/useGanttResize';
 import { useGanttTasks } from './hooks/useGanttTasks';
@@ -138,6 +133,8 @@ export const GanttChart = ({
   const headerInnerRef = useRef<HTMLDivElement>(null); // ✅ Ref pour synchroniser le header
   const lastHandledResumeRequestRef = useRef<number | null>(null);
   const pendingZoomAnchorRef = useRef<Date | null>(null);
+  const hasFittedToDataRef = useRef(false);
+  const monthSyncRafRef = useRef(0);
 
   useEffect(() => {
     const container = scrollContainerRef.current;
@@ -155,30 +152,6 @@ export const GanttChart = ({
     return () => observer.disconnect();
   }, []);
 
-  // ✅ Synchro header↔timeline via transform (décimal) pour éviter la dérive sub-pixel
-  useEffect(() => {
-    const scrollContainer = scrollContainerRef.current;
-    const headerInner = headerInnerRef.current;
-    if (!scrollContainer || !headerInner) return;
-
-    let rafId = 0;
-    const sync = () => {
-      headerInner.style.transform = `translateX(${-scrollContainer.scrollLeft}px)`;
-    };
-    const onScroll = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(sync);
-    };
-    
-    sync();
-    
-    scrollContainer.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(rafId);
-      scrollContainer.removeEventListener('scroll', onScroll);
-    };
-  }, []);
-
   const globalProjectDateRange = useMemo(
     () =>
       projects.reduce<{ start: Date; end: Date } | null>((range, project) => {
@@ -192,6 +165,7 @@ export const GanttChart = ({
       }, null),
     [projects, tasks]
   );
+
   const dateCount = differenceInCalendarDays(dateRange.end, dateRange.start) + 1;
   const dayWidth = getTimelineDayWidth(
     zoomLevel,
@@ -199,6 +173,71 @@ export const GanttChart = ({
     dateCount,
     timelineViewportWidth
   );
+
+  // Synchro header ↔ timeline + libellé du mois selon le centre du viewport
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    const headerInner = headerInnerRef.current;
+    if (!scrollContainer || !headerInner) return;
+
+    let rafId = 0;
+    const sync = () => {
+      const left = scrollContainer.scrollLeft;
+      headerInner.style.transform = `translateX(${-left}px)`;
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(sync);
+
+      // Mettre à jour "décembre 2026" selon le jour au centre de l'écran
+      cancelAnimationFrame(monthSyncRafRef.current);
+      monthSyncRafRef.current = requestAnimationFrame(() => {
+        const centerPx = scrollContainer.scrollLeft + scrollContainer.clientWidth / 2;
+        const dayIndex = Math.max(0, Math.floor(centerPx / Math.max(dayWidth, 1)));
+        const centerDate = addDays(startOfDay(dateRange.start), dayIndex);
+        const month = startOfMonth(centerDate);
+        setCurrentMonth(prev =>
+          prev.getFullYear() === month.getFullYear() && prev.getMonth() === month.getMonth()
+            ? prev
+            : month
+        );
+      });
+    };
+
+    sync();
+    scrollContainer.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      cancelAnimationFrame(monthSyncRafRef.current);
+      scrollContainer.removeEventListener('scroll', onScroll);
+    };
+  }, [dayWidth, dateRange.start]);
+
+  // Au premier chargement des données : élargir la fenêtre pour couvrir tout le planning
+  // (évite les lignes vides alors que les barres sont hors du mois courant)
+  useEffect(() => {
+    if (hasFittedToDataRef.current || !globalProjectDateRange) return;
+    hasFittedToDataRef.current = true;
+    const nextRange = {
+      start: addDays(startOfDay(globalProjectDateRange.start), -3),
+      end: addDays(startOfDay(globalProjectDateRange.end), 5),
+    };
+    setDateRange(zoomLevel === 'week' ? alignTimelineRangeToWeeks(nextRange) : nextRange);
+    setCurrentMonth(startOfMonth(globalProjectDateRange.start));
+    // Placer le scroll près d'aujourd'hui si dans la plage, sinon au début
+    requestAnimationFrame(() => {
+      const container = scrollContainerRef.current;
+      if (!container) return;
+      const today = startOfDay(new Date());
+      const start = startOfDay(nextRange.start);
+      if (today >= start && today <= startOfDay(nextRange.end)) {
+        const offset = differenceInCalendarDays(today, start) * dayWidth;
+        container.scrollLeft = Math.max(0, offset - container.clientWidth / 3);
+      } else {
+        container.scrollLeft = 0;
+      }
+    });
+  }, [globalProjectDateRange, zoomLevel, dayWidth]);
 
   const zoomTo = useCallback(
     (nextZoomLevel: TimelineZoomLevel) => {
@@ -272,16 +311,17 @@ export const GanttChart = ({
     ]
   );
 
+  // Ordre : month → week → day → hour (index ↑ = plus de détail)
   const zoomIn = useCallback(() => {
-    const currentIndex = TIMELINE_ZOOM_LEVELS.indexOf(zoomLevel);
-    if (currentIndex > 0) zoomTo(TIMELINE_ZOOM_LEVELS[currentIndex - 1]);
-  }, [zoomLevel, zoomTo]);
-
-  const zoomOut = useCallback(() => {
     const currentIndex = TIMELINE_ZOOM_LEVELS.indexOf(zoomLevel);
     if (currentIndex < TIMELINE_ZOOM_LEVELS.length - 1) {
       zoomTo(TIMELINE_ZOOM_LEVELS[currentIndex + 1]);
     }
+  }, [zoomLevel, zoomTo]);
+
+  const zoomOut = useCallback(() => {
+    const currentIndex = TIMELINE_ZOOM_LEVELS.indexOf(zoomLevel);
+    if (currentIndex > 0) zoomTo(TIMELINE_ZOOM_LEVELS[currentIndex - 1]);
   }, [zoomLevel, zoomTo]);
 
   useLayoutEffect(() => {
@@ -676,7 +716,23 @@ export const GanttChart = ({
 
   const globalProjectProgress = getGlobalProjectProgress(projects, tasks);
   const globalProjectMarkers = useMemo(() => {
-    const latestFinishMarker = getLatestFinishMarker(projects, tasks);
+    // Dernier drapeau FIN par projet (pour attacher la marge de sécurité)
+    const latestFinishByProject = new Map<string, { layerId: string; date: Date }>();
+    for (const project of projects) {
+      for (const layerId of getProjectMarkerLayerIds(project, 'finish')) {
+        const task = tasks.find(
+          item => item.projectId === project.id && item.layers.some(layer => layer.id === layerId)
+        );
+        const layer = task?.layers.find(item => item.id === layerId);
+        if (!task || !layer) continue;
+        const end = getEffectiveDates(task.id, layer.id, tasks).end;
+        const prev = latestFinishByProject.get(project.id);
+        if (!prev || end > prev.date) {
+          latestFinishByProject.set(project.id, { layerId, date: end });
+        }
+      }
+    }
+
     return projects.flatMap(project =>
       [{ type: 'start' as const }, { type: 'finish' as const }].flatMap(marker =>
         getProjectMarkerLayerIds(project, marker.type).flatMap(layerId => {
@@ -686,11 +742,10 @@ export const GanttChart = ({
           const layer = task?.layers.find(item => item.id === layerId);
           if (!task || !layer) return [];
           const effectiveDates = getEffectiveDates(task.id, layer.id, tasks);
-          const isLatestFinishMarker =
-            marker.type === 'finish' &&
-            latestFinishMarker?.projectId === project.id &&
-            latestFinishMarker.layerId === layerId;
-          const safetyMarginDays = isLatestFinishMarker
+          const projectLatest = latestFinishByProject.get(project.id);
+          const isProjectLatestFinish =
+            marker.type === 'finish' && projectLatest?.layerId === layerId;
+          const safetyMarginDays = isProjectLatestFinish
             ? (projectSafetyMargins.get(project.id) ?? 0)
             : 0;
           const safetyMarginDates =
@@ -818,16 +873,27 @@ export const GanttChart = ({
   const navigateToMonth = useCallback(
     (month: Date) => {
       const monthStart = startOfMonth(month);
-      setCurrentMonth(month);
+      setCurrentMonth(monthStart);
+      // Fenêtre = mois demandé + une semaine de marge de chaque côté
+      // pour éviter le "vide" au bord et les conflits mois / scroll
       const nextRange = {
-        start: addDays(startOfDay(monthStart), -2),
-        end: addDays(startOfDay(endOfMonth(monthStart)), 3),
+        start: addDays(startOfDay(monthStart), -7),
+        end: addDays(startOfDay(endOfMonth(monthStart)), 7),
       };
       setDateRange(zoomLevel === 'week' ? alignTimelineRangeToWeeks(nextRange) : nextRange);
       setPendingScroll(null);
-      scrollContainerRef.current?.scrollTo({ left: 0 });
+      // Reset scroll puis recentrer sur le 1er du mois
+      requestAnimationFrame(() => {
+        const container = scrollContainerRef.current;
+        if (!container) return;
+        const offset = 7 * dayWidth; // décalage de la marge gauche
+        container.scrollLeft = Math.max(0, offset - 8);
+        if (headerInnerRef.current) {
+          headerInnerRef.current.style.transform = `translateX(${-container.scrollLeft}px)`;
+        }
+      });
     },
-    [zoomLevel]
+    [zoomLevel, dayWidth]
   );
 
   // ✅ CORRECTION MARGE DE SÉCURITÉ : Ajout de setCurrentMonth pour forcer le recalcul
@@ -835,8 +901,9 @@ export const GanttChart = ({
     const container = scrollContainerRef.current;
     if (!container) return;
     const daysPerScroll = zoomLevel === 'hour' ? 1 : 7;
+    const extendBy = zoomLevel === 'hour' ? 1 : 14;
     if (container.scrollLeft <= dayWidth * daysPerScroll) {
-      const newStart = addDays(dateRange.start, -7);
+      const newStart = addDays(dateRange.start, -extendBy);
       setPendingScroll({
         direction: -1,
         addedDays: differenceInCalendarDays(dateRange.start, newStart),
@@ -848,34 +915,33 @@ export const GanttChart = ({
             ? alignTimelineRangeToWeeks({ start: newStart, end: current.end }).start
             : newStart,
       }));
-      // ✅ Indispensable pour que les marqueurs de marge de sécurité se réaffichent
       setCurrentMonth(startOfMonth(newStart));
       return;
     }
     container.scrollBy({ left: -dayWidth * daysPerScroll, behavior: 'smooth' });
-  }, [dateRange.start, dateRange.end, dayWidth, zoomLevel]);
+  }, [dateRange.start, dayWidth, zoomLevel]);
 
   const scrollRight = useCallback(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
     const daysPerScroll = zoomLevel === 'hour' ? 1 : 7;
+    const extendBy = zoomLevel === 'hour' ? 1 : 14;
     const maxScroll = container.scrollWidth - container.clientWidth;
     if (container.scrollLeft + dayWidth * daysPerScroll >= maxScroll) {
+      const nextEnd = addDays(dateRange.end, extendBy);
       setPendingScroll({ direction: 1, addedDays: 0 });
-      setDateRange(current => {
-        const nextEnd = addDays(current.end, 7);
-        return {
-          ...current,
-          end:
-            zoomLevel === 'week'
-              ? alignTimelineRangeToWeeks({ start: current.start, end: nextEnd }).end
-              : nextEnd,
-        };
-      });
+      setDateRange(current => ({
+        ...current,
+        end:
+          zoomLevel === 'week'
+            ? alignTimelineRangeToWeeks({ start: current.start, end: nextEnd }).end
+            : nextEnd,
+      }));
+      setCurrentMonth(startOfMonth(nextEnd));
       return;
     }
     container.scrollBy({ left: dayWidth * daysPerScroll, behavior: 'smooth' });
-  }, [dayWidth, zoomLevel]);
+  }, [dateRange.end, dayWidth, zoomLevel]);
 
   const dataContextValue = useMemo(() => ({ tasks, projects }), [tasks, projects]);
 

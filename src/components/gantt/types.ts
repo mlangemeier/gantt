@@ -24,6 +24,8 @@ export interface TaskLayer {
   warningNote?: string;
   resources?: string[]; // ✅ NOUVEAU : Liste des ressources (Nom Prénom) assignées au calque
   supersedesLayerId?: string;
+  /** Calque planifié mais non effectué (non utile) → barre N.A. rouge 0 % sous le théorique */
+  notUseful?: boolean;
 }
 
 export interface Task {

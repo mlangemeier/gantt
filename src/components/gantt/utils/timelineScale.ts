@@ -2,7 +2,7 @@ import { endOfWeek, getISOWeek, startOfMonth, startOfWeek } from 'date-fns';
 
 export type TimelineZoomLevel = 'hour' | 'day' | 'week' | 'month';
 
-export const TIMELINE_ZOOM_LEVELS: TimelineZoomLevel[] = ['hour', 'day', 'week', 'month'];
+export const TIMELINE_ZOOM_LEVELS: TimelineZoomLevel[] = ['month', 'week', 'day', 'hour'];
 export const WEEK_COLUMN_WIDTH = 64;
 export const HOUR_COLUMN_WIDTH = 48;
 
@@ -69,10 +69,7 @@ export const getTimelineDateGroups = (
   return [...groups.values()];
 };
 
-export const getTimelineDateGroupLabel = (
-  start: Date,
-  zoomLevel: TimelineZoomLevel
-): string => {
+export const getTimelineDateGroupLabel = (start: Date, zoomLevel: TimelineZoomLevel): string => {
   if (zoomLevel === 'hour') return start.toLocaleDateString('fr-FR', { weekday: 'short' });
   if (zoomLevel === 'week') return `S${getISOWeek(start)}`;
   if (zoomLevel === 'month') {

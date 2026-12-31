@@ -86,7 +86,9 @@ export const TimelineHeader = ({ innerRef }: TimelineHeaderProps) => {
                 title={title}
                 aria-label={title}
                 className={`shrink-0 flex flex-col items-center justify-end overflow-hidden pb-1 text-[10px] font-medium border-r border-border ${
-                  isWknd && !weekendEnabled ? 'bg-muted/50 text-muted-foreground/60' : 'text-muted-foreground'
+                  isWknd && !weekendEnabled
+                    ? 'bg-muted/50 text-muted-foreground/60'
+                    : 'text-muted-foreground'
                 } ${isTdy ? '!bg-violet-100 !text-violet-700 !font-bold' : ''} ${
                   isFocus ? '!bg-red-50 !text-red-700 !font-bold' : ''
                 }`}
@@ -143,10 +145,10 @@ export const NavigationToolbar = () => {
   const { currentMonth, zoomLevel, zoomTo, navigateToMonth } = useGanttNavigation();
   const { isSidebarOpen, setIsSidebarOpen } = useGanttUI();
   const zoomOptions = [
-    ['hour', 'Heure'],
-    ['day', 'Jour'],
-    ['week', 'Semaine'],
     ['month', 'Mois'],
+    ['week', 'Semaine'],
+    ['day', 'Jour'],
+    ['hour', 'Heure'],
   ] as const;
   const selectedZoomLabel = zoomOptions.find(([level]) => level === zoomLevel)?.[1] ?? '';
   const monthLabel = currentMonth.toLocaleDateString('fr-FR', {

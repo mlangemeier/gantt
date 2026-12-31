@@ -17,8 +17,9 @@ export const getLatestFinishMarker = (
   let latestMarker: LatestFinishMarker | null = null;
   projects.forEach(project => {
     getProjectMarkerLayerIds(project, 'finish').forEach(layerId => {
-      const task = tasks.find(candidate =>
-        candidate.projectId === project.id && candidate.layers.some(layer => layer.id === layerId)
+      const task = tasks.find(
+        candidate =>
+          candidate.projectId === project.id && candidate.layers.some(layer => layer.id === layerId)
       );
       if (!task) return;
       const layer = task.layers.find(candidate => candidate.id === layerId);
@@ -32,7 +33,9 @@ export const getLatestFinishMarker = (
   return latestMarker;
 };
 
+/** Jours ouvrés après la date de fin (exclut week-ends). */
 export const getSafetyMarginDates = (finishDate: Date, marginDays: number): Date[] => {
+  if (marginDays <= 0) return [];
   const dates: Date[] = [];
   let date = startOfDay(finishDate);
   while (dates.length < marginDays) {
@@ -50,6 +53,13 @@ const countWorkingDays = (start: Date, end: Date): number => {
   return count;
 };
 
+/**
+ * Nombre de jours de marge pour un projet.
+ * - option désactivée → 0
+ * - besoin d'un drapeau FIN (sinon rien à prolonger)
+ * - ~10 % des jours ouvrés entre début et fin (min 1 jour)
+ * - si pas de drapeau DÉBUT : on prend le début le plus tôt des tâches du projet
+ */
 export const getProjectSafetyMarginDays = (
   project: Project,
   tasks: Task[],
@@ -58,14 +68,28 @@ export const getProjectSafetyMarginDays = (
   if (!enabled) return 0;
 
   const { startDate, finishDate } = getProjectMarkerDates(project, tasks);
-  if (!startDate || !finishDate) return 0;
+  if (!finishDate) return 0;
 
-  const rangeStart = startOfDay(startDate);
+  let rangeStart = startDate ? startOfDay(startDate) : null;
   const rangeEnd = startOfDay(finishDate);
 
-  if (rangeStart > rangeEnd) return 0;
+  if (!rangeStart) {
+    let minT: number | null = null;
+    for (const task of tasks) {
+      if (task.projectId !== project.id) continue;
+      for (const layer of task.layers) {
+        const t = layer.startDate.getTime();
+        if (minT === null || t < minT) minT = t;
+      }
+    }
+    if (minT !== null) rangeStart = startOfDay(new Date(minT));
+  }
+
+  if (!rangeStart || rangeStart > rangeEnd) {
+    return 1; // au moins 1 jour si un drapeau fin existe
+  }
 
   const theoreticalDays = countWorkingDays(rangeStart, rangeEnd);
-  if (theoreticalDays < 3) return 0;
-  return Math.ceil(theoreticalDays * 0.1);
+  if (theoreticalDays <= 0) return 1;
+  return Math.max(1, Math.ceil(theoreticalDays * 0.1));
 };

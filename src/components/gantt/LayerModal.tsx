@@ -45,7 +45,15 @@ const formatDateForInput = (date: Date): string => {
 const formatTimeForInput = (date: Date): string => `${String(date.getHours()).padStart(2, '0')}:00`;
 
 // ✅ MODIFICATION 1 : Composant ProgressSlider avec barre de remplissage visuelle
-const ProgressSlider = ({ value, onChange }: { value: number; onChange: (v: number) => void }) => {
+const ProgressSlider = ({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  disabled?: boolean;
+}) => {
   const sliderRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -80,6 +88,7 @@ const ProgressSlider = ({ value, onChange }: { value: number; onChange: (v: numb
       <div
         ref={sliderRef}
         onMouseDown={e => {
+          if (disabled) return;
           setIsDragging(true);
           updateValue(e.clientX);
         }}
@@ -88,6 +97,8 @@ const ProgressSlider = ({ value, onChange }: { value: number; onChange: (v: numb
           width: '100%',
           height: '1.5rem',
           backgroundColor: '#e5e7eb',
+          opacity: disabled ? 0.55 : 1,
+          pointerEvents: disabled ? 'none' : 'auto',
           borderRadius: '0.375rem',
           cursor: 'pointer',
           overflow: 'hidden',
@@ -356,9 +367,7 @@ export const LayerModal = ({
   const [type, setType] = useState<LayerType>(
     shouldPromoteParentLayer ? 'reel' : layer?.type || 'theoretique'
   );
-  const [supersedesLayerId, setSupersedesLayerId] = useState(
-    layer?.supersedesLayerId ?? ''
-  );
+  const [supersedesLayerId, setSupersedesLayerId] = useState(layer?.supersedesLayerId ?? '');
   const [startDate, setStartDate] = useState(
     initialStartDate ? formatDateForInput(initialStartDate) : ''
   );
@@ -377,6 +386,7 @@ export const LayerModal = ({
   );
   const [dateError, setDateError] = useState('');
   const [progress, setProgress] = useState(initialProgress);
+  const [notUseful, setNotUseful] = useState(!!layer?.notUseful);
   const [color, setColor] = useState(
     layer?.color || (isColorRestricted ? referenceColor : '#3b82f6')
   );
@@ -423,15 +433,19 @@ export const LayerModal = ({
       const startDay = parsedStart.getDay(); // 0 = dimanche, 6 = samedi
       const endDay = parsedEnd.getDay();
       if (startDay === 0 || startDay === 6) {
-        setDateError("Week-ends masqués : la date de début ne peut pas être un samedi ou un dimanche.");
+        setDateError(
+          'Week-ends masqués : la date de début ne peut pas être un samedi ou un dimanche.'
+        );
         return;
       }
       if (endDay === 0 || endDay === 6) {
-        setDateError("Week-ends masqués : la date de fin ne peut pas être un samedi ou un dimanche.");
+        setDateError(
+          'Week-ends masqués : la date de fin ne peut pas être un samedi ou un dimanche.'
+        );
         return;
       }
     }
-    setDateError("");
+    setDateError('');
 
     // ✅ Sauvegarder les nouvelles ressources dans la mémoire
     resources.forEach(r => {
@@ -439,14 +453,15 @@ export const LayerModal = ({
       if (trimmed) saveResource(trimmed);
     });
 
-    const savedType = progress !== initialProgress ? 'reel' : type;
+    // Non utile = reste théorique (gris) + flag ; pas de conversion en réel
+    const savedType = notUseful ? 'theoretique' : progress !== initialProgress ? 'reel' : type;
     const newLayer: TaskLayer = {
       id: layer?.id || `layer-${Date.now()}`,
       type: savedType,
       startDate: parsedStart,
       endDate: parsedEnd,
       hourly: hourly || undefined,
-      progress,
+      progress: notUseful ? 0 : progress,
       color,
       notes,
       dependencies: dependencies.filter(dependency => dependency.targetLayerId.length > 0),
@@ -454,8 +469,8 @@ export const LayerModal = ({
       warningStartDate: warningStartDate ? new Date(warningStartDate) : undefined,
       warningEndDate: warningEndDate ? new Date(warningEndDate) : undefined,
       warningNote: warningNote.trim() || undefined,
-      supersedesLayerId:
-        savedType === 'theoretique' ? supersedesLayerId || undefined : undefined,
+      supersedesLayerId: savedType === 'theoretique' ? supersedesLayerId || undefined : undefined,
+      notUseful: notUseful || undefined,
     };
     onSave(newLayer);
   };
@@ -711,7 +726,45 @@ export const LayerModal = ({
                   )}
                 </label>
                 {/* ✅ MODIFICATION 1 : Slider avec barre de remplissage */}
-                <ProgressSlider value={progress} onChange={setProgress} />
+                <ProgressSlider value={progress} onChange={setProgress} disabled={notUseful} />
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '0.6rem',
+                    marginTop: '0.85rem',
+                    cursor: 'pointer',
+                    fontSize: '0.875rem',
+                    color: '#374151',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={notUseful}
+                    onChange={e => setNotUseful(e.target.checked)}
+                    style={{
+                      marginTop: '0.2rem',
+                      width: '1rem',
+                      height: '1rem',
+                      accentColor: '#ef4444',
+                    }}
+                  />
+                  <span>
+                    <strong style={{ color: '#b91c1c' }}>Tâche finalement non utile</strong>
+                    <span
+                      style={{
+                        display: 'block',
+                        fontSize: '0.75rem',
+                        color: '#6b7280',
+                        marginTop: '0.15rem',
+                      }}
+                    >
+                      Concerne uniquement ce calque / cette barre. Le théorique reste gris ; une
+                      bande N.A. rouge (réel 0&nbsp;%) s&apos;affiche en dessous, avec un cercle
+                      N.A. Les autres barres de la tâche ne sont pas modifiées.
+                    </span>
+                  </span>
+                </label>
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
                 <label style={labelStyle}>
