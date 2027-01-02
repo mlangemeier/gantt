@@ -36,20 +36,17 @@ export const buildResumeSections = (tasks: Task[], projects: Project[]): ResumeS
       (part): part is string => !!part
     );
     const baseLabel = labelParts.join(' › ');
-    const progressCircles = getTaskProgressCircles(task, tasks);
-    const realProgressCircles = progressCircles.filter(circle => circle.source === 'reel');
-    const resumeProgressCircles =
-      realProgressCircles.length > 0 ? realProgressCircles : progressCircles;
+    const progressCircles = getTaskProgressCircles(task, tasks).filter(
+      circle => !task.layers.find(layer => layer.id === circle.id)?.notUseful
+    );
+    if (progressCircles.length === 0) return;
 
-    resumeProgressCircles.forEach((circle, index) => {
+    progressCircles.forEach((circle, index) => {
       const progress = normalizeProgress(circle.progress);
       const item: ResumeItem = {
         id: task.id,
         layerId: circle.source === 'task' ? layerProgress?.layerId : circle.id,
-        label:
-          resumeProgressCircles.length > 1
-            ? `${baseLabel} — Barre ${index + 1}`
-            : baseLabel,
+        label: progressCircles.length > 1 ? `${baseLabel} — Barre ${index + 1}` : baseLabel,
         progress,
         progressSource: hasSubtasks
           ? 'Sous-tâches'
@@ -72,7 +69,7 @@ export const buildResumeSections = (tasks: Task[], projects: Project[]): ResumeS
 const getLayerProgress = (
   task: Task
 ): { progress: number; source: 'Réel' | 'Théorique'; layerId: string } | null => {
-  const layers = task.layers.filter(layer => layer.id !== `summary-${task.id}`);
+  const layers = task.layers.filter(layer => layer.id !== `summary-${task.id}` && !layer.notUseful);
   const realLayers = layers.filter(layer => layer.type === 'reel');
   const layersToCount =
     realLayers.length > 0 ? realLayers : layers.filter(layer => layer.type === 'theoretique');

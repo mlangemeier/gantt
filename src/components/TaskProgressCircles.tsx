@@ -33,7 +33,11 @@ export const TaskProgressCircles = ({ task, tasks }: TaskProgressCirclesProps) =
         } else if (circle.source === 'reel') {
           const realLayerIndex = progressCircles
             .slice(0, index + 1)
-            .filter(indicator => indicator.source === 'reel').length;
+            .filter(
+              indicator =>
+                indicator.source === 'reel' &&
+                !task.layers.find(l => l.id === indicator.id)?.notUseful
+            ).length;
           if (realLayerIndex > 1) {
             label = `Progression réelle ${realLayerIndex} de ${task.name}`;
           }

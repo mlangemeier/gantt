@@ -57,6 +57,15 @@ export const GanttBars = ({ task }: GanttBarsProps) => {
         layer.id === summaryLayerId
       )
   );
+  const renderedLayers = visibleLayers.flatMap(layer => {
+    const displayType = layer.id === promotedParentLayerId ? 'reel' : layer.type;
+    return [
+      { layer, displayType, isNotUsefulRealBar: false },
+      ...(layer.type === 'theoretique' && layer.notUseful
+        ? [{ layer, displayType: 'reel' as const, isNotUsefulRealBar: true }]
+        : []),
+    ];
+  });
   const shouldRenderDerivedSummary = !!subtaskSummary?.hasRealProgress && !promotedParentLayerId;
 
   return (
@@ -87,16 +96,16 @@ export const GanttBars = ({ task }: GanttBarsProps) => {
       )}
 
       {/* Task layers (bars) */}
-      {visibleLayers
+      {renderedLayers
         .slice()
         .sort((a, b) => {
-          const durationA = a.endDate.getTime() - a.startDate.getTime();
-          const durationB = b.endDate.getTime() - b.startDate.getTime();
+          const durationA = a.layer.endDate.getTime() - a.layer.startDate.getTime();
+          const durationB = b.layer.endDate.getTime() - b.layer.startDate.getTime();
           return durationB - durationA;
         })
-        .map((layer, lIdx) => {
+        .map(({ layer, displayType, isNotUsefulRealBar }, lIdx, sortedLayers) => {
           const isPromotedParentLayer = layer.id === promotedParentLayerId;
-          const displayLayerType = isPromotedParentLayer ? 'reel' : layer.type;
+          const displayLayerType = displayType;
           const effectiveDates = isPromotedParentLayer
             ? {
                 start: subtaskSummary?.startDate ?? layer.startDate,
@@ -111,15 +120,13 @@ export const GanttBars = ({ task }: GanttBarsProps) => {
             zoomLevel === 'hour' && !!layer.hourly
           );
           const isNotUseful = !!layer.notUseful;
-          const hasCounterpartType = visibleLayers.some(otherLayer => {
-            if (otherLayer.id === layer.id) return false;
-            const otherDisplayType =
-              otherLayer.id === promotedParentLayerId ? 'reel' : otherLayer.type;
-            return otherDisplayType !== displayLayerType;
-          });
+          const hasCounterpartType = sortedLayers.some(
+            (otherLayer, otherIndex) =>
+              otherIndex !== lIdx && otherLayer.displayType !== displayLayerType
+          );
           const layerBarHeight = hasCounterpartType ? (ROW_HEIGHT - 4) / 2 : BAR_HEIGHT;
           const barTop = hasCounterpartType
-            ? layer.type === 'theoretique'
+            ? displayLayerType === 'theoretique'
               ? 1
               : layerBarHeight + 3
             : (ROW_HEIGHT - BAR_HEIGHT) / 2;
@@ -136,9 +143,11 @@ export const GanttBars = ({ task }: GanttBarsProps) => {
               : baseColor;
           const theoreticalBorderColor = 'hsl(var(--theoretical-bar-border))';
 
-          const progress = isPromotedParentLayer
-            ? (subtaskSummary?.progress ?? layer.progress ?? 0)
-            : layer.progress || 0;
+          const progress = isNotUseful
+            ? 0
+            : isPromotedParentLayer
+              ? (subtaskSummary?.progress ?? layer.progress ?? 0)
+              : layer.progress || 0;
           const supersedingLayer = task.layers.find(
             candidate =>
               candidate.type === 'theoretique' && candidate.supersedesLayerId === layer.id
@@ -164,13 +173,14 @@ export const GanttBars = ({ task }: GanttBarsProps) => {
               ? `Révision de la prévision du ${replacedLayer.startDate.toLocaleDateString('fr-FR')}`
               : '';
           const resourceLabel =
-            isNotUseful && !isTheoreticalLayer
+            isNotUseful && !isTheoreticalLayer && !isNotUsefulRealBar
               ? 'N.A.'
               : layer.resources?.filter(resource => resource.trim()).join(', ');
           const hasRevisionStatus = !!revisionLabel;
           const showProgressLabel =
-            progress > 0 && width > 15 && (!hasRevisionStatus || width >= 140);
-          const isNotUsefulRealBar = isNotUseful && !isTheoreticalLayer;
+            (progress > 0 || isNotUsefulRealBar) &&
+            width > 15 &&
+            (!hasRevisionStatus || width >= 140);
           const showResourceLabel =
             !!resourceLabel &&
             (isNotUsefulRealBar ||

@@ -23,6 +23,54 @@ interface OptionEntry {
 
 const VERSIONS: VersionEntry[] = [
   {
+    version: 'v1.22',
+    date: '31 décembre 2026',
+    features: [
+      {
+        icon: '🧭',
+        title: 'NAVIGATION DU PLANNING',
+        description:
+          'Les dates restent alignées avec les barres pendant le défilement. Le mois affiché suit la période visible et, au chargement, le calendrier s’ajuste à l’étendue du planning. Les échelles sont ordonnées de Mois à Heure.',
+      },
+      {
+        icon: '🚫',
+        title: 'CALQUE MARQUÉ NON UTILE (N.A.)',
+        description:
+          'La case « Tâche finalement non utile » s’applique uniquement au calque sélectionné. La prévision reste grise et le Gantt affiche un repère N.A. rouge à 0 %, sans modifier les autres calques.',
+      },
+      {
+        icon: '📈',
+        title: 'SUIVI DE L’AVANCEMENT',
+        description:
+          'Les calques réels et les prévisions non converties ont chacun leur cercle. Pour un élément sans sous-tâches, le résumé liste uniquement les barres réelles quand il y en a, et les prévisions sinon.',
+      },
+      {
+        icon: '🛡️',
+        title: 'MARGE DE SÉCURITÉ PAR PROJET',
+        description:
+          'Dans le Gantt, chaque projet doté d’un drapeau Fin affiche sa propre marge sur son drapeau de fin le plus tardif : 10 % de la durée en jours ouvrés, arrondis au jour supérieur, avec un minimum d’un jour.',
+      },
+      {
+        icon: '🔗',
+        title: 'DÉPENDANCES ENTRE PRÉVISION ET RÉEL',
+        description:
+          'Lors de la conversion d’un calque théorique en réel, les liens entre prévisions sont conservés. Lorsqu’un équivalent réel est disponible, les dépendances réelles sont redirigées vers lui sans doublon.',
+      },
+      {
+        icon: '📅',
+        title: 'REPÈRES DU CALENDRIER',
+        description:
+          'Le repère d’aujourd’hui et les week-ends grisés sont également visibles sur les lignes de projet et du Projet Global.',
+      },
+      {
+        icon: '🖨️',
+        title: 'IMPRESSION DEPUIS LE MENU PLUS',
+        description:
+          'Un clic dans la fenêtre d’impression ne la ferme plus par erreur. La ligne Projet Global se distingue mieux dans le document imprimé.',
+      },
+    ],
+  },
+  {
     version: 'v1.21',
     date: '11 Décembre 2026',
     features: [
@@ -455,7 +503,7 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     description: 'La première ligne récapitule la période de tous les projets.',
     details: [
       'La barre globale s’étend de la première date de début à la dernière date de fin détectée dans les projets.',
-      'Son avancement synthétise les tâches et sous-tâches; les drapeaux globaux Début et Fin peuvent aussi être placés sur cette ligne.',
+      'La ligne affiche l’avancement d’ensemble et les drapeaux des projets. Le badge Drapeaux indique la durée entre le premier Début et la dernière Fin.',
     ],
   },
   {
@@ -473,9 +521,18 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     title: 'Calques, dates et barres',
     description: 'Un calque représente une période planifiée ou réalisée pour une tâche.',
     details: [
-      'Dans les informations d’un calque, renseignez son type théorique ou réel, ses dates de début et de fin, son avancement, sa couleur, ses ressources et ses notes.',
-      'Faites glisser une barre pour déplacer sa période; déplacez ses extrémités pour ajuster ses dates. Le pourcentage d’avancement est visible dans la barre.',
-      'Une tâche peut être créée avant ses calques, puis complétée ultérieurement.',
+      'Renseignez le type de calque (théorique ou réel), ses dates, son avancement, sa couleur, ses ressources et ses notes. Activez « Planifier à l’heure » pour saisir les heures de début et de fin (durée minimale : une heure).',
+      'Faites glisser une barre pour déplacer sa période ou tirez sur une extrémité pour la redimensionner. La vue Heure permet des ajustements par heure.',
+      'Une tâche peut rester sans calque. Vous pouvez aussi indiquer qu’une nouvelle prévision en remplace une ancienne.',
+    ],
+  },
+  {
+    icon: '🚫',
+    title: 'Calque non utile (N.A.)',
+    description: 'Gardez une trace d’une prévision qui ne sera finalement pas réalisée.',
+    details: [
+      'Dans l’onglet General du calque, cochez « Tâche finalement non utile ». L’avancement est remis à 0 % et le curseur est désactivé tant que la case est cochée.',
+      'La prévision reste grise, avec une bande rouge et un cercle N.A. Les autres calques de la tâche ne changent pas.',
     ],
   },
   {
@@ -485,6 +542,7 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     details: [
       'Dans l’onglet Dependency, sélectionnez le calque cible, le type de relation et un décalage en jours.',
       'Les relations disponibles sont Fin-Début (FS), Début-Début (SS), Fin-Fin (FF) et Début-Fin (SF). Elles sont représentées par des flèches dans le Gantt.',
+      'Quand une prévision passe en réel, ses liens théoriques sont conservés. Les liens réels ciblent l’équivalent réel lorsqu’il est disponible.',
     ],
   },
   {
@@ -499,29 +557,29 @@ const PROJECT_OPTIONS: OptionEntry[] = [
   {
     icon: '🚩',
     title: 'Drapeaux Début et Fin',
-    description: 'Marquez des dates importantes au niveau global ou pour un projet.',
+    description: 'Marquez les dates importantes d’un projet et retrouvez-les sur le Projet Global.',
     details: [
-      'Choisissez le drapeau vert Début ou le drapeau à damier Fin, puis cliquez sur une barre pour l’associer à son calque.',
-      'Les marqueurs sont affichés sur les lignes du projet et du Projet Global. Vous pouvez les retirer depuis les options du projet ou par double-clic sur un marqueur.',
+      'Choisissez le drapeau vert Début ou le drapeau à damier Fin dans la barre du calendrier ou dans les options d’un projet. Cliquez ensuite sur le calque auquel l’associer.',
+      'Les marqueurs s’affichent sur les lignes des projets et du Projet Global. Vous pouvez les retirer depuis les options du projet ou par double-clic sur un marqueur.',
     ],
   },
   {
     icon: '🛡️',
     title: 'Marge de sécurité (S)',
-    description: 'Visualisez une réserve de jours ouvrés après la date de fin retenue.',
+    description: 'Visualisez une réserve de jours ouvrés après la fin de chaque projet.',
     details: [
-      'Dans le menu Plus, l’option S active ou désactive l’affichage de la marge rose. Les samedis et dimanches ne sont pas comptés.',
-      'S’il existe plusieurs drapeaux de fin, la marge s’applique uniquement à celui dont la date est la plus tardive; ce drapeau est déplacé à la fin de la marge.',
+      'Activez Marge de sécurité dans le menu Plus. Chaque projet qui possède un drapeau Fin affiche une marge rose après son drapeau de fin le plus tardif.',
+      'La marge vaut 10 % des jours ouvrés entre le début et la fin, arrondis au jour supérieur (au moins un jour). Sans drapeau Début, le calcul part du premier début de calque du projet.',
+      'Les samedis et dimanches sont exclus de ce calcul, même si l’option Week-ends est activée.',
     ],
   },
   {
     icon: '📅',
     title: 'Week-ends (W)',
-    description: 'Incluez ou excluez les samedis et dimanches du planning.',
+    description: 'Incluez ou excluez les samedis et dimanches du planning depuis le menu Plus.',
     details: [
-      'Par défaut (W désactivé) : les week-ends sont grisés et exclus du calcul des jours (5 jours/semaine). Les drapeaux comptent 4 jours ouvrés entre le vert et le damier.',
-      'Si W activé : les week-ends sont affichés normalement et comptés (7 jours/semaine). Les drapeaux comptent 6 jours calendaires entre le vert et le damier.',
-      'Cette option affecte aussi le déplacement/redimensionnement des barres : week-ends interdits quand W est désactivé.',
+      'Par défaut, les week-ends sont grisés et exclus des durées affichées pour les projets. Activez Week-ends pour les inclure (7 jours par semaine).',
+      'Si les week-ends sont exclus, la fiche du calque refuse un début ou une fin le samedi ou le dimanche. Ce contrôle s’applique aussi au glisser-déposer hors vue Heure.',
     ],
   },
   {
@@ -529,8 +587,8 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     title: 'Cercles et barres de progression',
     description: 'Suivez l’avancement directement depuis les lignes et les barres du Gantt.',
     details: [
-      'Une tâche sans sous-tâches affiche un cercle par barre réelle; une prévision théorique active s’ajoute tant qu’elle n’a pas été convertie en réel. Sans barre réelle, les prévisions sont résumées dans un seul cercle.',
-      'Le cercle d’une tâche avec sous-tâches résume leur progression. Les cercles des projets et du Projet Global font la moyenne des cercles affichés pour leurs tâches et sous-tâches.',
+      'Une tâche sans sous-tâches affiche un cercle par barre réelle et par prévision non convertie en réel.',
+      'Le cercle d’une tâche avec sous-tâches résume leur progression. Les cercles des projets et du Projet Global font la moyenne des cercles affichés pour leurs tâches et sous-tâches planifiées.',
     ],
   },
   {
@@ -538,8 +596,9 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     title: 'Résumé des tâches',
     description: 'Ouvrez le résumé depuis son icône dans la barre supérieure.',
     details: [
-      'Done regroupe les éléments à 100 %, In progress ceux entre 0 % et 100 %, et To do ceux à 0 %.',
-      'Les tâches sans barre planifiée ni sous-tâche planifiée sont ignorées. Les barres réelles apparaissent séparément; une prévision théorique active est aussi listée jusqu’à sa conversion en réel. Chaque élément permet de naviguer vers le calque correspondant.',
+      'Done regroupe les éléments à 100 %, In progress ceux à plus de 0 % et moins de 100 %, et To do ceux à 0 %.',
+      'Les tâches non planifiées sans sous-tâche planifiée sont ignorées. Une tâche parent affiche une synthèse ; pour les autres, le résumé liste les barres réelles si elles existent, ou les prévisions sinon.',
+      'Cliquez sur un élément du résumé pour le retrouver dans le Gantt.',
     ],
   },
   {
@@ -547,8 +606,8 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     title: 'Impression',
     description: 'Préparez une version imprimable complète du calendrier.',
     details: [
-      'Dans le menu Plus, choisissez un titre et le format A4 ou A3 en paysage, puis lancez l’impression.',
-      'Le document inclut le Projet Global, les projets, tâches et sous-tâches, leurs barres, les drapeaux, les ressources et la marge de sécurité activée. La mise en page répartit le Gantt sur plusieurs pages si nécessaire.',
+      'Dans le menu Plus, ouvrez Imprimer le Gantt, puis choisissez un titre et le format A4 ou A3 en paysage.',
+      'Le document inclut le Projet Global, les projets, tâches, sous-tâches, barres, drapeaux et ressources. Si la marge de sécurité est activée, l’impression prolonge le drapeau de fin le plus tardif du planning. Le Gantt est réparti sur plusieurs pages si nécessaire.',
     ],
   },
   {
@@ -565,8 +624,9 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     title: 'Navigation et affichage',
     description: 'Adaptez la période et le niveau de détail visibles.',
     details: [
-      'Utilisez Précédent, Mois en cours et Suivant pour naviguer, et les flèches pour faire défiler le calendrier horizontalement. Cliquez sur l’échelle active pour afficher Heure, Jour, Semaine et Mois; choisir une échelle replie le contrôle. Jour est sélectionné par défaut.',
-      'Le bouton global replie ou déplie l’affichage; faites glisser la séparation pour redimensionner la colonne des noms.',
+      'Utilisez les flèches autour du mois affiché pour changer de mois, ou cliquez sur son nom pour revenir au mois en cours. Le mois affiché se met à jour lorsque vous faites défiler le calendrier.',
+      'Cliquez sur l’échelle active pour choisir Mois, Semaine, Jour ou Heure. Jour est l’échelle par défaut. Le zoom change l’affichage sans modifier les dates.',
+      'Le repère violet indique aujourd’hui. Le bouton global replie ou déplie les lignes ; faites glisser la séparation pour redimensionner la colonne des noms.',
     ],
   },
   {
@@ -575,8 +635,8 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     description:
       'Retrouvez rapidement les commandes fréquentes et accédez aux autres outils au besoin.',
     details: [
-      'Annuler, Rétablir, Résumé des tâches, Tout plier/déplier et Sauvegarder restent visibles dans la barre supérieure.',
-      'Le menu Plus regroupe Imprimer, Marge de sécurité, Tri chronologique et Restaurer un projet. Le tri réordonne les projets, tâches et sous-tâches selon leurs dates.',
+      'Annuler, Refaire, Résumé des tâches, Tout plier/déplier et Sauvegarder restent visibles dans la barre supérieure.',
+      'Le menu Plus regroupe Imprimer, Marge de sécurité, Week-ends, Tri chronologique et Restaurer un projet. Le tri réordonne les projets, tâches et sous-tâches selon leurs dates.',
       'Réinitialiser le Gantt est séparé des autres options, affiché en rouge et demande une confirmation avant d’effacer le planning.',
     ],
   },
@@ -585,8 +645,8 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     title: 'Annuler et refaire',
     description: 'Corrigez les dernières modifications sans ressaisir vos données.',
     details: [
-      'Les boutons Annuler et Refaire restaurent ou réappliquent les actions récentes; les raccourcis Ctrl+Z et Ctrl+Y sont également disponibles.',
-      'L’historique conserve jusqu’à 50 actions.',
+      'Annulez avec Ctrl+Z (⌘+Z sur Mac). Refaites avec Ctrl+Y ou Ctrl+Maj+Z (⌘+Maj+Z sur Mac).',
+      'L’historique conserve jusqu’à 50 actions. Appuyez sur ? pour afficher l’aide des raccourcis clavier.',
     ],
   },
   {
@@ -594,8 +654,8 @@ const PROJECT_OPTIONS: OptionEntry[] = [
     title: 'Sauvegarder, restaurer et réinitialiser',
     description: 'Exportez votre projet ou rechargez une sauvegarde JSON.',
     details: [
-      'Sauvegarder télécharge un fichier contenant les données du projet, notamment projets, tâches, sous-tâches, calques, dépendances, marqueurs et notes.',
-      'Restaurer un projet et Réinitialiser le Gantt sont disponibles dans le menu Plus. La réinitialisation remet le Gantt à zéro après confirmation.',
+      'Sauvegarder télécharge un fichier JSON avec les projets, tâches, sous-tâches, calques, dépendances, drapeaux et notes. Le statut N.A. n’est pas inclus dans cet export.',
+      'Restaurer un projet recharge une sauvegarde sans remplacer les notes déjà enregistrées dans le navigateur. Réinitialiser le Gantt remet le planning à zéro après confirmation.',
     ],
   },
   {
